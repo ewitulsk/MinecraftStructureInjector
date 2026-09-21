@@ -18,6 +18,10 @@ class Structure:
         self.size = tuple(size)
         self.blocks: dict[tuple[int, int, int], tuple[str, dict, nbt.Compound | None]] = {}
         self.views: list[dict] = []
+        # Procedural volumes: authored bounds + algorithm name, baked by
+        # procgen.bake before submit. Saved to a .regions.json sidecar so
+        # the NBT stays vanilla-clean without marker blocks.
+        self.regions: list[dict] = []
 
     def set(self, pos, block: str, properties: dict | None = None, block_entity: nbt.Compound | None = None):
         pos = tuple(pos)
@@ -63,6 +67,26 @@ class Structure:
             }))
         return self
 
+    def region(self, id: str, start, end, algorithm: str, **params):
+        """Declare a procedural volume: [start, end] (inclusive xyz) filled
+        by `algorithm` at bake time. Params carry through verbatim.
+
+        Unlike view pads, regions are pure metadata — nothing lands in the
+        exported NBT, so a one-off structure can mix authored frame and
+        generated volumes without a marker-block dependency in GeoWorld.
+        """
+        start, end = tuple(start), tuple(end)
+        if any(a > b for a, b in zip(start, end)):
+            raise ValueError("Region endpoints must be ascending")
+        for p in (start, end):
+            if any(not 0 <= v < n for v, n in zip(p, self.size)):
+                raise ValueError(f"Region {id} corner {p} outside {self.size}")
+        if any(r["id"] == id for r in self.regions):
+            raise ValueError(f"Duplicate region ID: {id}")
+        self.regions.append({"id": id, "start": list(start), "end": list(end),
+                             "algorithm": algorithm, "params": params})
+        return self
+
     def save(self, path: str | Path) -> dict[str, str]:
         path = Path(path).resolve()
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,4 +123,34 @@ class Structure:
         temporary.replace(path)
         views = path.with_suffix(".views.json")
         views.write_text(json.dumps(self.views, indent=2), encoding="utf-8")
-        return {"path": str(path), "views_path": str(views)}
+        regions = path.with_suffix(".regions.json")
+        regions.write_text(json.dumps(self.regions, indent=2), encoding="utf-8")
+        return {"path": str(path), "views_path": str(views),
+                "regions_path": str(regions)}
+
+    @classmethod
+    def load(cls, path: str | Path) -> "Structure":
+        """Round-trip a saved structure NBT back into a Structure.
+
+        Palette entries keep their Properties; block entities are preserved
+        so lab markers (view pads) survive a bake cycle. Region and view
+        sidecars are picked up when present.
+        """
+        path = Path(path)
+        data = nbt.load(path)
+        s = cls(tuple(int(v) for v in data["size"]))
+        palette = data["palette"]
+        for record in data["blocks"]:
+            pos = tuple(int(v) for v in record["pos"])
+            state = palette[int(record["state"])]
+            props = {k: str(v) for k, v in state.get("Properties", {}).items()} \
+                if "Properties" in state else {}
+            entity = record.get("nbt")
+            s.blocks[pos] = (str(state["Name"]), props, entity)
+        views = path.with_suffix(".views.json")
+        if views.exists():
+            s.views = json.loads(views.read_text(encoding="utf-8"))
+        regions = path.with_suffix(".regions.json")
+        if regions.exists():
+            s.regions = json.loads(regions.read_text(encoding="utf-8"))
+        return s
