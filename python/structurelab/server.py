@@ -182,6 +182,23 @@ def generate_example_house(output_path: str, revision: int = 1) -> dict:
 
 
 @mcp.tool()
+def bake_structure(path: str, seed: int = 0, output_path: str | None = None) -> dict:
+    """Run a structure's declared region algorithms in place and save.
+
+    Reads <path> plus its .regions.json sidecar (written by
+    Structure.save). Regions bake in declaration order. The baked NBT
+    overwrites the input unless output_path is given; submit the result
+    with submit_structure as usual.
+    """
+    from procgen import bake
+    s = Structure.load(path)
+    if not s.regions:
+        raise ValueError(f"{path} declares no regions — nothing to bake")
+    bake(s, seed=seed)
+    return s.save(output_path or path)
+
+
+@mcp.tool()
 def export_structure(revision: str, output_path: str, namespace: str = "lab_export", name: str = "house") -> dict:
     """Export a verified revision as clean NBT plus a vanilla 1.21.1 datapack ZIP. No lab blocks survive."""
     job = require_revision(revision)
