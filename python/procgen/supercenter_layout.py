@@ -31,6 +31,13 @@ def run(s, region, rng):
     entrance = params.get("entrance")
     door_x = int(entrance[0]) if entrance else (x0 + x1) // 2
 
+    # Region floor row is the cover slab (same convention as
+    # office_floor): polished concrete under everything.
+    floor = params.get("floor", "smooth_stone")
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            s.set((x, y0, z), floor)
+
     # Front service band: a 3-deep open lane along the whole front, then
     # a checkout counter row 10m in with a 2-wide break at the entrance
     # axis so players walk straight through to the aisles.

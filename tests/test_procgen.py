@@ -102,3 +102,17 @@ def test_unknown_algorithm_raises(tmp_path):
     s.region("x", (0, 0, 0), (3, 3, 3), "nonexistent")
     with pytest.raises(KeyError):
         bake(s)
+
+
+def test_supercenter_playability_flood(tmp_path):
+    # Every aisle cell must be reachable walking in from the door gap.
+    s = _frame((40, 10, 50))
+    s.set((20, 2, 0), "air"); s.set((20, 3, 0), "air")  # doorway
+    s.region("store", (1, 1, 1), (38, 7, 48), "supercenter_v1",
+             entrance=[20, 1, 1])
+    bake(s)
+    reached = flood(s, [(20, 2, 1)], bounds=((1, 1, 1), (38, 7, 48)))
+    # front lane, mid-field, and back-of-store aisle all connected
+    for probe in ((20, 2, 9), (20, 2, 30), (10, 2, 45), (30, 2, 45)):
+        assert probe in reached, probe
+    assert len(reached) > 800
