@@ -49,3 +49,18 @@ Construction order that works: **walls → floors/carpet → basement carve → 
 - Structure-block / datapack path for 1.21.1 is the **singular** `data/<ns>/structure/<name>.nbt`.
   Players must drop the zip in `<instance>/saves/<world>/datapacks/` — the profile-level
   `datapacks/` folder is ignored by the game; then `/reload`.
+
+## Create / Aeronautics / Sable builds (see docs/CREATE.md)
+
+- Modded lab: `scripts/launch_hidden.py --scenario lab --mods modded --directory artifacts/lab-modded` (profile
+  "1.21.1 Testbed"); add compat jars under test with `--extra-mods`. Unmodded labs stay the default for creative builds.
+- The lab starts frozen: `sim_tick unfreeze` (and `sable paused false`) before anything mechanical or physical.
+- Assemble a placed build into a physics body with `sable assemble area <from> <to>`; clear bodies with
+  `sable remove @e`, repeated: bodies saved earlier reload seconds after the world opens (`vehicle.clear_bodies`).
+- Blocks of a body live in a Sable plot: read them with `inspect_blocks(..., absolute=true)` at `plot_min + pos`.
+- Drive survival checks through `vehicle.Body.aim_use` (real crosshair pick), never by trusting a bare `use`.
+- Traps worth re-reading before any vehicle: scroll values default to 0 when absent, gearboxes reverse straight
+  connections, wheel mounts steer from powered side faces, receivers weak-power every neighbour, diodes need a full
+  block below, portable engine top centre is its value box, engines on one shaft auto-flip to match.
+- Compat mods for addons that lose configuration in schematics: `scripts/new_compat_mod.py` from a
+  `schematic_fidelity` report; projects live in `D:\MinecraftMods\CreateCompatMods`.
