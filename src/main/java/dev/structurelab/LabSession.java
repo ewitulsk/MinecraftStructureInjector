@@ -8,6 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
 import java.nio.file.*;
@@ -22,9 +24,17 @@ public final class LabSession {
     public static final int MAX_BLOCKS = 1_000_000;
     static int[] previousSize;
     static Path ledger;
+    /** Live edits applied with patch() since the last full placement; snapshot() folds them into structure.nbt. */
+    static final it.unimi.dsi.fastutil.longs.LongOpenHashSet patched = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+    public static volatile boolean dirty;
+    public static volatile int patchCount;
+    public static final int MAX_PATCH_POSITIONS = 262_144;
+    private static final int PATCH_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+    static void resetPatches() { patched.clear(); dirty = false; patchCount = 0; }
     public static void open(MinecraftServer value) {
         server = value;
         previousSize = null;
+        resetPatches();
         ledger = value.getWorldPath(LevelResource.ROOT).resolve("structurelab-placement.json");
         if (!isLab()) return;
         if (Boolean.getBoolean("structurelab.hiddenClient") && value.getWorldData() instanceof net.minecraft.world.level.storage.PrimaryLevelData data)
@@ -42,7 +52,7 @@ public final class LabSession {
         value.getCommands().performPrefixedCommand(value.createCommandSourceStack(), "weather clear");
         value.tickRateManager().setFrozen(true);
     }
-    public static void close(MinecraftServer value) { LabPlacement.closed(value); if (server == value) { server = null; previousSize = null; } }
+    public static void close(MinecraftServer value) { LabPlacement.closed(value); if (server == value) { server = null; previousSize = null; resetPatches(); } }
     public static boolean isLab() {
         return server != null && server.overworld().dimensionTypeRegistration().unwrapKey().map(k -> k.location().equals(LAB)).orElse(false);
     }
@@ -210,5 +220,117 @@ public final class LabSession {
             samples.add(sample);if(!clear)blocked++;if(!supported)unsupported++;
         }
         JsonObject result=new JsonObject();result.addProperty("method","native_static_player_aabb");result.addProperty("blocked",blocked);result.addProperty("unsupported",unsupported);result.add("samples",samples);return result;
+    }
+
+    static BlockState parseState(String name, JsonObject properties) {
+        if (!name.contains(":")) name = "minecraft:" + name;
+        ResourceLocation id = ResourceLocation.tryParse(name);
+        if (id == null || !BuiltInRegistries.BLOCK.containsKey(id)) throw new IllegalArgumentException("Unknown block: " + name);
+        Block block = BuiltInRegistries.BLOCK.get(id);
+        if (block == StructureLab.PAD.get()) throw new IllegalArgumentException("View pads cannot be patched in; use camera_save_view");
+        BlockState state = block.defaultBlockState();
+        if (properties != null) for (var entry : properties.entrySet()) state = withProperty(state, name, entry.getKey(), entry.getValue().getAsString());
+        return state;
+    }
+    private static <T extends Comparable<T>> BlockState withProperty(BlockState state, String name, String key, String value) {
+        @SuppressWarnings("unchecked") Property<T> property = (Property<T>) state.getBlock().getStateDefinition().getProperty(key);
+        if (property == null) throw new IllegalArgumentException("Invalid property: " + name + "." + key);
+        T parsed = property.getValue(value.toLowerCase(Locale.ROOT)).orElseThrow(() -> new IllegalArgumentException("Invalid value: " + name + "." + key + "=" + value));
+        return state.setValue(property, parsed);
+    }
+    private static int[] relative(JsonObject op, String key, int[] size) {
+        JsonArray p = op.getAsJsonArray(key);
+        if (p == null || p.size() != 3) throw new IllegalArgumentException("'" + key + "' must be [x,y,z]");
+        int[] out = new int[3];
+        for (int i = 0; i < 3; i++) {
+            double v = p.get(i).getAsDouble();
+            if (v != Math.rint(v)) throw new IllegalArgumentException("Patch coordinates must be integers");
+            out[i] = (int) v;
+            if (out[i] < 0 || out[i] >= size[i]) throw new IllegalArgumentException("Patch position " + p + " is outside the placed structure bounds " + Arrays.toString(size));
+        }
+        return out;
+    }
+    /**
+     * Apply set/fill/clear operations directly to the live lab world, without clearing or re-placing the build.
+     * All operations are validated before any block changes. Positions are relative to the structure origin and
+     * must stay inside the currently placed bounding box so the next submission's cleanup covers them.
+     */
+    public static JsonObject patch(JsonArray ops) {
+        requireLab();
+        if (previousSize == null) throw new IllegalStateException("No placed structure to patch");
+        if (ops == null || ops.isEmpty()) throw new IllegalArgumentException("Provide at least one operation");
+        int[] size = previousSize.clone();
+        record Change(int[] min, int[] max, BlockState state) {}
+        List<Change> changes = new ArrayList<>(); long total = 0;
+        for (JsonElement element : ops) {
+            JsonObject op = element.getAsJsonObject();
+            String kind = op.has("op") ? op.get("op").getAsString() : "";
+            JsonObject properties = op.has("properties") ? op.getAsJsonObject("properties") : null;
+            int[] min, max; BlockState state;
+            switch (kind) {
+                case "set" -> { min = relative(op, "pos", size); max = min; state = parseState(op.get("block").getAsString(), properties); }
+                case "fill", "clear" -> {
+                    int[] a = relative(op, "start", size), b = relative(op, "end", size);
+                    min = new int[]{Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2])};
+                    max = new int[]{Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])};
+                    state = kind.equals("clear") ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : parseState(op.get("block").getAsString(), properties);
+                }
+                default -> throw new IllegalArgumentException("Unknown patch op '" + kind + "'; use set, fill or clear");
+            }
+            total += (long) (max[0] - min[0] + 1) * (max[1] - min[1] + 1) * (max[2] - min[2] + 1);
+            if (total > MAX_PATCH_POSITIONS) throw new IllegalArgumentException("At most " + MAX_PATCH_POSITIONS + " positions per patch call; split it or resubmit the structure");
+            changes.add(new Change(min, max, state));
+        }
+        var level = server.overworld(); int changed = 0;
+        for (Change c : changes) {
+            for (BlockPos rel : BlockPos.betweenClosed(c.min[0], c.min[1], c.min[2], c.max[0], c.max[1], c.max[2])) {
+                BlockPos world = ORIGIN.offset(rel);
+                if (!level.getBlockState(world).equals(c.state) || level.getBlockEntity(world) != null) {
+                    level.setBlock(world, c.state, PATCH_FLAGS); changed++;
+                }
+                patched.add(rel.asLong());
+            }
+        }
+        dirty = true; patchCount++;
+        JsonObject out = new JsonObject();
+        out.addProperty("operations", changes.size()); out.addProperty("positions", total); out.addProperty("changed", changed);
+        out.addProperty("dirty", true); out.addProperty("patches", patchCount);
+        out.addProperty("note", "Blocks changed live. Call snapshot_structure before export so the revision NBT includes these edits.");
+        return out;
+    }
+    /**
+     * Read the live world back into structure NBT. Positions come from the revision's own records plus every patched
+     * position, so unspecified space stays unspecified (sparse) and patched air is kept as explicit air.
+     */
+    public static CompoundTag snapshot(Path current) throws Exception {
+        requireLab();
+        if (previousSize == null) throw new IllegalStateException("No placed structure to snapshot");
+        CompoundTag source = NbtIo.readCompressed(current, NbtAccounter.create(256L * 1024 * 1024));
+        var positions = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
+        for (Tag entry : source.getList("blocks", Tag.TAG_COMPOUND)) {
+            ListTag p = ((CompoundTag) entry).getList("pos", Tag.TAG_INT);
+            positions.add(BlockPos.asLong(p.getInt(0), p.getInt(1), p.getInt(2)));
+        }
+        positions.addAll(patched);
+        if (positions.size() > MAX_BLOCKS) throw new IllegalArgumentException("Snapshot would contain more than " + MAX_BLOCKS + " block records");
+        var level = server.overworld();
+        Map<BlockState, Integer> ids = new LinkedHashMap<>(); ListTag palette = new ListTag(), blocks = new ListTag();
+        var iterator = positions.iterator();
+        while (iterator.hasNext()) {
+            BlockPos rel = BlockPos.of(iterator.nextLong()), world = ORIGIN.offset(rel);
+            BlockState state = level.getBlockState(world);
+            int id = ids.computeIfAbsent(state, s -> { palette.add(NbtUtils.writeBlockState(s)); return palette.size() - 1; });
+            CompoundTag b = new CompoundTag(); ListTag pos = new ListTag();
+            pos.add(IntTag.valueOf(rel.getX())); pos.add(IntTag.valueOf(rel.getY())); pos.add(IntTag.valueOf(rel.getZ()));
+            b.put("pos", pos); b.putInt("state", id);
+            var entity = level.getBlockEntity(world);
+            if (entity != null) b.put("nbt", entity.saveWithId(level.registryAccess()));
+            blocks.add(b);
+        }
+        CompoundTag out = new CompoundTag(); ListTag size = new ListTag();
+        for (int n : previousSize) size.add(IntTag.valueOf(n));
+        out.put("size", size); out.put("palette", palette); out.put("blocks", blocks); out.put("entities", new ListTag());
+        out.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        return out;
     }
 }

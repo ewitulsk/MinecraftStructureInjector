@@ -34,8 +34,16 @@ The mod exposes a local HTTP bridge; the external Python process exposes MCP ove
 | `generate_structure` | Build an NBT using JSON `set`, `fill`, and `room` operations. |
 | `generate_example_house` | Generate the furnished example, revision 1 or 2. |
 | `validate_structure` | Validate NBT coordinates, palette, registry IDs, properties, and limits. |
-| `submit_structure` | Import a file with optional views JSON; replace and capture automatically. |
-| `recapture_views` | Capture the current completed structure again, optionally with revised cameras, without clearing or placing blocks. |
+| `submit_structure` | Import a file with optional views JSON; replace and capture automatically. `capture=false` stops at `placed` without screenshots. |
+| `recapture_views` | Capture the current placed structure again, optionally with revised cameras, without clearing or placing blocks. |
+| `camera_set` / `camera_move` | Steer a live camera (absolute pose, or relative to the current one) and get one frame back per call. |
+| `camera_look_at` / `camera_orbit` / `camera_frame` | Aim at a point, orbit a target, or fit a block box in view. |
+| `camera_sweep` | Orbit a target in 2–16 steps and return one contact sheet. |
+| `camera_pick` | Map image points `[u, v]` of the last frame to block positions and states. |
+| `camera_save_view` | Add the current pose to a views JSON sidecar for batch regression captures. |
+| `camera_state` / `camera_release` | Read the pose, or end the live session and restore the client's options. |
+| `patch_blocks` | Apply `set` / `fill` / `clear` edits to the placed build in milliseconds. |
+| `snapshot_structure` | Write the live (patched) world back into the revision's NBT before export. |
 | `job_status` / `cancel_job` | Poll or cancel a specific revision. |
 | `list_captures` / `get_capture` | List labels and return individual MCP image content. |
 | `inspect_blocks` | Read authoritative placed block states. |
@@ -56,6 +64,25 @@ export_structure(revision="<returned UUID>", output_path="D:/exports/house.nbt")
 ```
 
 Wait for completion before exporting or submitting another revision. Overlapping submissions are rejected. Old revision IDs are rejected once a new job becomes current.
+
+### Live camera and live patches
+
+Instead of planning every camera up front and reading a whole batch, an agent can place a build without capture and then look around interactively:
+
+```text
+submit_structure(path="D:/builds/house.nbt", capture=false)      # ends in state "placed" in about a second
+camera_frame(bbox_min=[0,0,0], bbox_max=[18,9,16])                 # whole build in view
+camera_look_at(target=[11.5,1.5,3.5], pos=[11.5,2.62,6.5])         # eye pos, relative to the origin
+camera_move(forward=2, yaw_delta=-20)                              # relative to the last pose
+camera_pick(points=[[0.25,0.6]])                                   # what block is at that pixel?
+patch_blocks(ops=[{"op":"set","pos":[12,1,5],"block":"red_carpet"}])
+snapshot_structure()                                               # fold patches into the revision NBT
+camera_save_view(views_path="D:/builds/house.views.json", view_id="bedroom", angle_id="agent")
+```
+
+Each camera call blocks until the frame is render-ready and returns the image (1024 px wide by default, `hi_res=true` for the full 1920×1080) plus metadata: the pose, forward vector, the block under the crosshair, frames waited and elapsed time. Camera `pos` is the **eye** position (feet + 1.62); yaw, pitch and FOV follow the view conventions below. On the example house, nearby moves take about 0.2 s per frame and far teleports about 0.5–1 s, versus at least 2 s per angle in a batch. See [docs/LIVE_CAMERA.md](docs/LIVE_CAMERA.md) for the session lifecycle, locking and patch rules.
+
+Patches edit the live world only and mark the revision `dirty`; `export_structure` refuses a dirty revision until `snapshot_structure` runs. The generator remains the source of truth: fold lasting fixes back into it, because the next `submit_structure` replaces patched blocks.
 
 ## Authoring NBT and views
 
@@ -108,6 +135,7 @@ Mark one view `spawn: true`. Its first angle is captured first and the player re
 - The lab freezes simulation and fixes daylight/weather. This is visual inspection; redstone and mob simulation validation are deferred.
 - Before each screenshot, the mod waits for the player/camera position and angles, nearby chunks, lighting work, and section rendering to settle. A view has a 60-second readiness timeout.
 - Captures use Minecraft's actual framebuffer at **1920×1080 PNG**, with HUD and view bobbing hidden. A windowed client is resized during the batch and restored afterward. Fullscreen must already be 1920×1080 or the batch reports an error.
+- The requested FOV is rendered exactly. Earlier builds let the flying spectator's 1.1× FOV modifier widen every capture (a requested 70° rendered at about 77°), so views tuned against older captures now appear slightly tighter.
 - Files use `<view-id>__<angle-id>.png`. The manifest includes revision UUID, input SHA-256, labels, position, yaw, pitch, FOV and image dimensions.
 - The previous successful revision remains on disk while a replacement is processed. After a successful replacement, its old revision directory and screenshots are removed. Failed revisions are retained for diagnosis and currently need manual cleanup. Explicit exports and the test evidence folders are never automatically deleted.
 - A placement recovery ledger persists the affected bounding box across world reloads. The next submission clears it. This is recovery on the next submission, not transactional rollback to the previous build.
