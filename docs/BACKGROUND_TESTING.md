@@ -19,6 +19,8 @@ Set `STRUCTURELAB_JAVA_HOME` if Java 21 is installed elsewhere. Install the Pyth
 
 The smoke scenario exits after verifying a rendered title-screen image. The lab scenario creates or reopens its own Structure Lab world and stays running for MCP requests. The launcher waits for `HIDDEN_LAB_READY` before returning; then verify `lab_status` reports `lab_world: true`. Each launch records its process ID and frozen Java launch arguments in its game directory. The connection file is private.
 
+For Create / Aeronautics / Sable work, launch a **modded** lab: `--mods modded` copies every enabled jar of a launcher profile (default: Modrinth "1.21.1 Testbed", override with `--profile`) into the isolated `mods` folder and seeds the profile's configs once; `--extra-mods <jar or folder>` adds jars under test (e.g. a compat mod's `build/libs`). The default `--mods unmodded` keeps a vanilla lab for creative builds. A lab directory keeps its mode, so use a separate `--directory` per mode. Modded startup takes about a minute and a modded lab defaults to an 8 GB heap (`--memory`). See [docs/CREATE.md](CREATE.md).
+
 To test the packaged JAR rather than loose development classes, add `--jar build/libs/structurelab-1.21.1-0.3.0-dev.jar`. The launcher copies it into the isolated `mods` folder and removes the development mod directories from the launch command. This still uses Gradle's Minecraft runtime and assets.
 
 Capture any generated `<name>.nbt` and `<name>.views.json` pair through actual MCP:
