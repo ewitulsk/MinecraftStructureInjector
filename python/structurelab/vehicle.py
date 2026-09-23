@@ -126,6 +126,31 @@ def assemble(path: str, size: tuple[int, int, int], structure_min=(0, 0, 0)) -> 
     return Body(b["uuid"], origin)
 
 
+def print_toolgun(excraft: str, name: str, pos=(0, -59, 0), game_dir: str | None = None) -> Body:
+    """Spawn a Toolgun blueprint as a physics body with /aerotoolgun print_blueprint (the creative/op path; the
+    survival Portable Structure Printer builds the same blueprint from materials)."""
+    import os
+    import shutil
+    from pathlib import Path
+    from . import server
+    clear_bodies()
+    root = Path(game_dir) if game_dir else server.connection_path.parents[1]
+    target = root / "enxv_aeronautics_structures" / f"{name}.excraft"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(excraft, target)
+    rpc("tick", action="unfreeze")
+    command("sable paused false")
+    out = command(f"aerotoolgun print_blueprint {name} {pos[0]} {pos[1]} {pos[2]}")
+    if not any("Loaded blueprint" in line for line in out):
+        raise RuntimeError("Toolgun print failed: " + " ".join(out))
+    time.sleep(2.0)
+    listed = bodies()
+    if len(listed) != 1:
+        raise RuntimeError(f"Expected one printed body, found {len(listed)}")
+    b = listed[0]
+    return Body(b["uuid"], tuple(b["plot_min"]))
+
+
 def hold(keys: list[int], seconds: float, sample: float = 0.5, body: Body | None = None) -> list[dict]:
     rpc("key", action="press", keys=keys)
     rows = []

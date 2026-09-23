@@ -70,13 +70,21 @@ def leave():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--output", type=Path, default=ROOT / "artifacts" / "grand_marquis")
+    ap.add_argument("--source", choices=["schematic", "toolgun"], default="schematic",
+                    help="schematic: place the Create schematic and assemble it; toolgun: print the .excraft blueprint")
     args = ap.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     nbt = args.output / "grand_marquis.nbt"
     structure, points = gm.build()
     structure.save(nbt)
-    body = v.assemble(str(nbt), structure.size)
-    check("assembles into one Sable body", True, uuid=body.uuid, pose=body.state()["pos"])
+    if args.source == "toolgun":
+        from structurelab import exports
+        excraft = exports.toolgun_blueprint(nbt, args.output / "grand_marquis.excraft", "Grand Marquis")
+        body = v.print_toolgun(str(excraft), "grand_marquis", (0, -59, 0))
+        check("Toolgun blueprint prints as one Sable body", True, uuid=body.uuid, pose=body.state()["pos"])
+    else:
+        body = v.assemble(str(nbt), structure.size)
+        check("assembles into one Sable body", True, uuid=body.uuid, pose=body.state()["pos"])
     check("no blocks lost in assembly", not (lost := body.integrity(structure)), lost=lost)
 
     # 1. Board through the driver's door, activate the typewriter: nothing moves without fuel.
@@ -118,6 +126,7 @@ def main():
     fwd = v.summary(v.hold([GLFW["w"]], 5, body=body))
     check("W drives forward", fwd.get("dx", 0) > 5, **fwd)
     # Turns as a driver does them: hold W, then add the steering key.
+    time.sleep(0.6)   # a key released and re-pressed within one tick can be lost; drivers pause between
     rpc("key", action="press", keys=[GLFW["w"]]); time.sleep(1.0)
     left = v.summary(v.hold([GLFW["a"]], 3, body=body))
     check("W then A turns left", left.get("heading_change", 0) > 10 and left.get("speed", 0) > 1, **left)
@@ -155,8 +164,9 @@ def main():
         leave()
 
     report = {"body": body.uuid, "passed": sum(r["pass"] for r in results), "total": len(results), "steps": results}
-    (args.output / "verification.json").write_text(json.dumps(report, indent=2, default=str))
-    print(f"{report['passed']}/{report['total']} checks passed -> {args.output / 'verification.json'}")
+    out = args.output / f"verification-{args.source}.json"
+    out.write_text(json.dumps(report, indent=2, default=str))
+    print(f"{report['passed']}/{report['total']} checks passed -> {out}")
     return 0 if report["passed"] == report["total"] else 1
 
 
