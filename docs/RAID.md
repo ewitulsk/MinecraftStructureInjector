@@ -4,7 +4,8 @@ A vanilla-block recreation of the classic Black Ops II / Cold War Los Angeles ma
 
 ## Local artifacts
 
-- [Vanilla NBT](../artifacts/local-release/raid.nbt)
+- Download the [vanilla NBT](../gallery/raid/download/raid.nbt) and [datapack](../gallery/raid/download/raid-datapack.zip), published with the gallery. Placement instructions are in [the gallery notes](../gallery/raid/README.md#download).
+- [Vanilla NBT](../artifacts/local-release/raid.nbt) (local copy)
 - [Datapack](../artifacts/local-release/raid-datapack.zip)
 - [Structure Lab mod JAR](../artifacts/local-release/structurelab-1.21.1-0.3.0-dev.jar)
 - [MCP wheel](../artifacts/local-release/structurelab_mcp-0.3.0.dev0-py3-none-any.whl)

@@ -1,0 +1,1170 @@
+[
+  {
+    "id": "garage",
+    "label": "Garage and sports cars",
+    "position": [
+      58.5,
+      17,
+      31.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": true,
+    "eye_height": 1.62
+  },
+  {
+    "id": "garage_entry",
+    "label": "Garage entrance and driveway",
+    "position": [
+      60.5,
+      17,
+      45.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "garage_court",
+    "label": "Garage-side curved terrace",
+    "position": [
+      44.5,
+      17,
+      40.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "bedroom",
+    "label": "Bedroom overlooking the pool",
+    "position": [
+      29.5,
+      20,
+      66.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "bedroom_balcony",
+    "label": "Bedroom pool sightline",
+    "position": [
+      26.5,
+      20,
+      66.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "pool_north",
+    "label": "Pool from bedroom end",
+    "position": [
+      24.5,
+      16,
+      67.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "pool_middle",
+    "label": "Pool and hot tub",
+    "position": [
+      23.5,
+      16,
+      84.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "pool_south",
+    "label": "Pool from basketball end",
+    "position": [
+      21.5,
+      16,
+      110.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "pool_bar",
+    "label": "Circular pool bar",
+    "position": [
+      34.5,
+      17,
+      93.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "hot_tub",
+    "label": "Hot tub and water steps",
+    "position": [
+      31.5,
+      16,
+      77.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "basketball",
+    "label": "Basketball half court",
+    "position": [
+      32.5,
+      16,
+      126.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "basketball_entry",
+    "label": "Court approach",
+    "position": [
+      41.5,
+      17,
+      122.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "garden",
+    "label": "Garden spawn and rock cover",
+    "position": [
+      60.5,
+      21,
+      129.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "garden_steps",
+    "label": "Garden to courtyard steps",
+    "position": [
+      72.5,
+      19,
+      121.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "kitchen",
+    "label": "Kitchen counters and island",
+    "position": [
+      66.5,
+      19,
+      109.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "money",
+    "label": "Money room",
+    "position": [
+      52.5,
+      19,
+      106.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "central_court",
+    "label": "Central courtyard",
+    "position": [
+      66.5,
+      19,
+      83.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "court_north",
+    "label": "Courtyard north entrance",
+    "position": [
+      61.5,
+      20,
+      77.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "court_south",
+    "label": "Courtyard kitchen entrance",
+    "position": [
+      67.5,
+      20,
+      93.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "court_east",
+    "label": "Courtyard to circle route",
+    "position": [
+      73.5,
+      19,
+      81.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "laundry",
+    "label": "Upper laundry room",
+    "position": [
+      100.5,
+      22,
+      104.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "laundry_balcony",
+    "label": "Laundry overlook",
+    "position": [
+      89.5,
+      21,
+      102.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "art",
+    "label": "Art room beside circle",
+    "position": [
+      83.5,
+      21,
+      60.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "gym",
+    "label": "Gym and treadmills",
+    "position": [
+      79.5,
+      17,
+      40.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "circle_north",
+    "label": "Circle drive from garage side",
+    "position": [
+      95.5,
+      19,
+      65.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "circle_east",
+    "label": "Sculpture and circle approach",
+    "position": [
+      114.5,
+      19,
+      82.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "circle_south",
+    "label": "Circle from laundry side",
+    "position": [
+      96.5,
+      19,
+      97.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "circle_west",
+    "label": "Circle toward main drive",
+    "position": [
+      86.5,
+      20,
+      79.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "drive_entry",
+    "label": "Main driveway and truck",
+    "position": [
+      127.5,
+      20,
+      86.5
+    ],
+    "angles": [
+      {
+        "id": "north",
+        "yaw": 180,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "east",
+        "yaw": -90,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "south",
+        "yaw": 0,
+        "pitch": 6,
+        "fov": 80
+      },
+      {
+        "id": "west",
+        "yaw": 90,
+        "pitch": 6,
+        "fov": 80
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "aerial_pool",
+    "label": "Aerial Pool",
+    "position": [
+      -18,
+      73,
+      90
+    ],
+    "angles": [
+      {
+        "id": "survey",
+        "yaw": -93.25194560036388,
+        "pitch": 31.78576496204453,
+        "fov": 70
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "aerial_circle",
+    "label": "Aerial Circle",
+    "position": [
+      166,
+      76,
+      85
+    ],
+    "angles": [
+      {
+        "id": "survey",
+        "yaw": 90.0,
+        "pitch": 30.97253265238492,
+        "fov": 70
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "aerial_garage",
+    "label": "Aerial Garage",
+    "position": [
+      75,
+      77,
+      -16
+    ],
+    "angles": [
+      {
+        "id": "survey",
+        "yaw": 2.8341110163065135,
+        "pitch": 30.100275308816972,
+        "fov": 70
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "aerial_garden",
+    "label": "Aerial Garden",
+    "position": [
+      70,
+      75,
+      188
+    ],
+    "angles": [
+      {
+        "id": "survey",
+        "yaw": 180.0,
+        "pitch": 28.79797981317729,
+        "fov": 70
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  },
+  {
+    "id": "overhead",
+    "label": "Overhead",
+    "position": [
+      75,
+      108,
+      85
+    ],
+    "angles": [
+      {
+        "id": "survey",
+        "yaw": 90.0,
+        "pitch": 86.80671484737341,
+        "fov": 90
+      }
+    ],
+    "spawn": false,
+    "eye_height": 1.62
+  }
+]
