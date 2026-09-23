@@ -104,6 +104,7 @@ public final class LabBridge {
             }
             case "tick": return onServer(()->LabSim.tick(request));
             case "catalog": return onServer(()->LabCatalog.build(root.resolve("catalog")));
+            case "block_shapes": return onServer(()->LabCatalog.shapes(request.getAsJsonArray("blocks")));
             case "fidelity": {
                 if(job!=null&&!ready(job))throw new IllegalStateException("Finish placement before checking schematic fidelity");
                 return onServer(LabCatalog::fidelity);

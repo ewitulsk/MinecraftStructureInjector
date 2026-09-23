@@ -1,36 +1,43 @@
-"""1989 Mercury Grand Marquis: a drivable Create Aeronautics / Sable physics car.
+"""1989 Mercury Grand Marquis LS: a drivable Create Aeronautics / Sable physics car, white with a red velvet interior.
 
-Frame: +X is the front of the car, z=0 is the driver's (left) side, y=0 is the chassis layer. The mechanical core is
-separate from the body so it can be probed on its own (`--chassis-only`).
+Scale about 2.5:1. Frame: +X is the front, z=0 is the driver's (left) side, y=0 is the chassis layer. The body spans
+x 1..15; cells x=0 and x=15 hold the tail lamps and headlamps. See docs/GRAND_MARQUIS.md for the probe results
+behind every wiring constant.
 
-Drive train
-    portable engine (engine bay, facing -X) -> shaft along the transmission tunnel (z=2) -> directional gearshift
-    (W powers one side = forward, S the other = reverse, neither = neutral) -> shaft -> rear axle gearbox ->
-    both rear wheel mounts (rear-wheel drive, like the real car).
+Drive train (verified in the modded lab)
+    Two portable engines (2048 SU each at 32 RPM) meet in a gearbox under the dash. The Simulated directional
+    gearshift after it is the transmission: W powers its north side (forward), S its south side (reverse), neither is
+    neutral. Two 2x stages (a powered adjustable chain gearshift driving an encased chain drive) raise the speed to
+    128 RPM; the second stage's chain drive *is* the rear axle, a straight-through shaft (a Create gearbox would
+    reverse one wheel). Two driven wheel mounts at 16 SU/RPM load exactly the 4096 SU the engines supply.
 Steering
-    A / D power redstone-link receivers against the side faces of the two front wheel mounts; Offroad wheel
-    mounts steer toward the powered side.
-Brake / horn / lights
-    Space powers receivers on top of all four wheel mounts. H sounds two note blocks (a dual-tone horn).
-    L pulses a powered toggle latch that switches the headlamps and tail lamps.
-
-Controls are a Simulated linked typewriter on the centre console, in reach of the driver's seat.
+    Offroad wheel mounts steer toward the side face that receives redstone. A / D power receivers on the front
+    mounts' faces: left = back face of the driver-side mount and front face of the passenger-side mount.
+Brake, horn, lights
+    Space powers receivers on top of all four mounts. H sounds two note blocks in the trunk (a dual-tone horn).
+    L pulses a powered toggle latch that keys a transmitter; receivers behind the headlamps and tail lamps light
+    them through solid conducting body blocks.
+Survival access
+    Front and rear doors open; the hood (hinged at the cowl) opens onto both engines' fuel slots; the trunk lid opens
+    onto the Physics Assembler (hold and drag to assemble or disassemble the car). The typewriter is in reach of the
+    driver's seat.
 """
 from __future__ import annotations
 import argparse
 import json
 import sys
 from pathlib import Path
+import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
 from structurelab import Structure
 from structurelab import create as c
+from structurelab import sculpt
 
-LENGTH, WIDTH, HEIGHT = 14, 5, 5
-REAR_AXLE, FRONT_AXLE = 4, 11
-Y = 0  # chassis layer
+LENGTH, HEIGHT, WIDTH = 16, 5, 5
+REAR_AXLE, FRONT_AXLE = 5, 12
+Y = 0
 
-# Frequency pairs (two Create frequency items each). One pair per control signal.
 FREQ = {
     "forward": ("minecraft:lime_dye", "minecraft:iron_ingot"),
     "reverse": ("minecraft:orange_dye", "minecraft:iron_ingot"),
@@ -39,94 +46,225 @@ FREQ = {
     "brake": ("minecraft:red_dye", "minecraft:iron_ingot"),
     "horn": ("minecraft:yellow_dye", "minecraft:iron_ingot"),
     "lights": ("minecraft:white_dye", "minecraft:iron_ingot"),
+    "lights_on": ("minecraft:white_dye", "minecraft:gold_ingot"),
 }
 KEYS = {"w": "forward", "s": "reverse", "a": "left", "d": "right", "space": "brake", "h": "horn", "l": "lights"}
 
-# Probe-derived wiring (see docs/GRAND_MARQUIS.md, "Probes"). Which gearshift side is forward, and which side
-# face of each front mount steers left, are properties of the mods and are confirmed in the live lab.
 WIRING = {
-    "gearshift_facing": "north",
-    "forward_side": "north",    # receiver beside the gearshift at z-1 (north) or z+1 (south)
-    # For each front mount (z), the X offset (+1 front face / -1 back face) of the receiver that steers LEFT.
+    "forward_side": "north",
     "steer_left_dx": {1: -1, 3: +1},
     "suspension": 40,
     "tire": "offroad:tire",
+    "reverse_east": False,   # engine rotation direction per facing, so all four agree on the shared chain
+    "reverse_west": False,
 }
 
+PAINT, CHROME, GLASS, VELVET, BLACK, LENS, GRILLE = 1, 2, 3, 4, 5, 6, 7
+MATERIALS = {PAINT: "minecraft:white_concrete", CHROME: "minecraft:iron_block", GLASS: "minecraft:gray_stained_glass",
+             VELVET: "minecraft:red_wool", BLACK: "minecraft:black_concrete", LENS: "minecraft:red_stained_glass",
+             GRILLE: "minecraft:light_gray_concrete"}
 
-def mechanics(s: Structure, wiring: dict = WIRING, fuelled: bool = False):
-    """Place the drive train, steering and brake receivers. Returns named interaction points.
 
-    Power: two portable engines (2 x 2048 SU at 32 RPM) meet in a gearbox under the dash. Two 2x stages (a
-    powered adjustable chain gearshift driving an encased chain drive) raise that to 128 RPM at the rear wheels;
-    two wheel mounts load 16 SU/RPM each, 4096 SU at 128 RPM. The second stage's chain drive *is* the rear axle:
-    a straight-through shaft, so both wheels turn together (a Create gearbox would reverse one of them).
-    Chain parts: the lower coordinate is `start`; an x-axis chain along z has axis_along_first=false.
+# ------------------------------------------------------------------ mechanics
+
+def mechanics(s: Structure, wiring: dict = WIRING, fuelled: bool = False) -> dict:
+    """Four engines -> 2x -> transmission -> 2x -> 2x = 256 RPM at the rear wheels (Create's speed limit).
+
+    Two driven mounts load 16 SU/RPM each: 8192 SU at 256 RPM, exactly four portable engines. Top speed is set by
+    wheel RPM over body mass (about 4 blocks/s per 256 RPM at 120 mass), not by tire size.
     """
     tire = wiring["tire"]
-    for x in (REAR_AXLE, FRONT_AXLE):
+    fx, rx = FRONT_AXLE, REAR_AXLE
+    for x in (rx, fx):
         c.wheel_mount(s, (x, Y, 1), "north", tire, wiring["suspension"])
         c.wheel_mount(s, (x, Y, 3), "south", tire, wiring["suspension"])
-    fx, rx = FRONT_AXLE, REAR_AXLE
-    # Engines: E1 in the bay behind the front axle, E2 under the passenger side of the dash.
-    c.portable_engine(s, (fx - 1, Y, 2), "west", "white", infinite=fuelled)
-    c.portable_engine(s, (fx - 2, Y, 3), "north", "white", infinite=fuelled)
-    s.set((fx - 2, Y, 2), "create:gearbox", {"axis": "y"})
-    # Stage 1 (under the dash): gearshift at z=2 takes the gearbox output, chain drive at z=1 runs at 2x.
-    sx = fx - 3
+    # Engine bay (y=1): a three-drive chain across the car combines four engines, two from each end.
+    bx = fx
+    for z, part in ((1, "start"), (2, "middle"), (3, "end")):
+        s.set((bx, Y + 1, z), "create:encased_chain_drive", {"axis": "x", "axis_along_first": "false", "part": part})
+    engines = []
+    for z in (1, 3):
+        for ex, facing in ((bx - 1, "east"), (bx + 1, "west")):
+            c.portable_engine(s, (ex, Y + 1, z), facing, "white", infinite=fuelled, reverse=wiring["reverse_" + facing])
+            engines.append((ex, Y + 1, z))
+    # Stage 0: the chain's middle drive feeds a powered gearshift that drops 2x into the tunnel (vertical chain).
+    s.set((bx - 1, Y + 1, 2), "create:adjustable_chain_gearshift", {"axis": "x", "axis_along_first": "true", "part": "end", "powered": "true"})
+    s.set((bx - 1, Y, 2), "create:encased_chain_drive", {"axis": "x", "axis_along_first": "true", "part": "start"})
+    s.set((bx - 2, Y + 1, 2), "minecraft:redstone_block")        # holds stage 0 (inside the dash)
+    s.set((bx - 2, Y, 2), "create:shaft", {"axis": "x"})
+    gx = fx - 3                                                    # transmission: directional gearshift
+    s.set((gx, Y, 2), "simulated:directional_gearshift",
+          {"facing": "north", "axis_along_first": "true", "left_powered": "false", "right_powered": "false"})
+    fwd, rev = (1, 3) if wiring["forward_side"] == "north" else (3, 1)
+    c.redstone_link(s, (gx, Y, fwd), "north" if fwd == 1 else "south", FREQ["forward"])
+    c.redstone_link(s, (gx, Y, rev), "north" if rev == 1 else "south", FREQ["reverse"])
+    sx = gx - 1                                                    # stage 1 (under the front seats)
     s.set((sx, Y, 2), "create:adjustable_chain_gearshift", {"axis": "x", "axis_along_first": "false", "part": "end", "powered": "true"})
     s.set((sx, Y, 1), "create:encased_chain_drive", {"axis": "x", "axis_along_first": "false", "part": "start"})
-    s.set((sx, Y + 1, 2), "minecraft:redstone_block")   # holds stage 1 at 2x (inside the centre console)
-    # Forward / neutral / reverse, then back along the driver's side of the tunnel to the rear axle.
-    dx = sx - 1
-    s.set((dx, Y, 1), "simulated:directional_gearshift",
-          {"facing": "north", "axis_along_first": "true", "left_powered": "false", "right_powered": "false"})
-    fwd_z, rev_z = (0, 2) if wiring["forward_side"] == "north" else (2, 0)
-    c.redstone_link(s, (dx, Y, fwd_z), "north" if fwd_z == 0 else "south", FREQ["forward"])
-    c.redstone_link(s, (dx, Y, rev_z), "north" if rev_z == 0 else "south", FREQ["reverse"])
-    for x in range(rx + 2, dx):
+    s.set((sx - 1, Y, 2), "minecraft:redstone_block")              # holds stages 1 and 2
+    for x in range(rx + 2, sx):
         s.set((x, Y, 1), "create:shaft", {"axis": "x"})
     s.set((rx + 1, Y, 1), "create:gearbox", {"axis": "y"})
-    # Stage 2 = rear axle: the gearshift (x=rx+1) drives the axle chain drive (x=rx) at 2x.
-    s.set((rx, Y, 2), "create:encased_chain_drive", {"axis": "z", "axis_along_first": "true", "part": "start"})
+    s.set((rx, Y, 2), "create:encased_chain_drive", {"axis": "z", "axis_along_first": "true", "part": "start"})   # rear axle
     s.set((rx + 1, Y, 2), "create:adjustable_chain_gearshift", {"axis": "z", "axis_along_first": "true", "part": "end", "powered": "true"})
-    s.set((rx + 1, Y + 1, 2), "minecraft:redstone_block")  # holds stage 2 at 2x (under the rear armrest)
-    # Steering receivers on the front mounts' side faces (attached to the mount, facing away from it).
-    for z, sdx in wiring["steer_left_dx"].items():
-        c.redstone_link(s, (fx + sdx, Y, z), "east" if sdx > 0 else "west", FREQ["left"])
-        c.redstone_link(s, (fx - sdx, Y, z), "east" if -sdx > 0 else "west", FREQ["right"])
-    # Brakes: receivers on top of every mount.
-    for x in (rx, fx):
-        for z in (1, 3):
-            c.redstone_link(s, (x, Y + 1, z), "up", FREQ["brake"])
-    return {"engines": [(fx - 1, Y, 2), (fx - 2, Y, 3)], "gearshift": (dx, Y, 1)}
+    assert sx - 1 == rx + 2, "the shared redstone block must touch both stage gearshifts"
+    for z, d in wiring["steer_left_dx"].items():
+        c.redstone_link(s, (fx + d, Y, z), "east" if d > 0 else "west", FREQ["left"])
+        c.redstone_link(s, (fx - d, Y, z), "east" if -d > 0 else "west", FREQ["right"])
+    for z in (1, 3):
+        c.redstone_link(s, (rx, Y + 1, z), "up", FREQ["brake"])   # rear brakes (the front mounts carry the engine chain)
+    return {"engines": engines, "transmission": (gx, Y, 2)}
 
 
-def controls(s: Structure, typewriter=(7, 1, 2), seats=((7, 1, 1), (7, 1, 3))):
-    c.linked_typewriter(s, typewriter, "west", {k: FREQ[v] for k, v in KEYS.items()})
-    for p in seats:
+def accessories(s: Structure) -> dict:
+    """Horn, lights, controls, seats, doors, hood, trunk, assembler, lamps. Returns interaction points."""
+    rx, fx = REAR_AXLE, FRONT_AXLE
+    # Horn: two note blocks (a third apart) in the trunk floor with air above them; receiver between.
+    for z in (1, 2, 3):
+        s.set((2, Y, z), MATERIALS[PAINT])
+        s.set((4, Y, z), MATERIALS[PAINT])
+    s.set((3, Y, 1), "minecraft:note_block", {"instrument": "harp", "note": 6, "powered": False})
+    s.set((3, Y, 3), "minecraft:note_block", {"instrument": "harp", "note": 10, "powered": False})
+    c.redstone_link(s, (3, Y, 2), "east", FREQ["horn"])
+    # Lights: L receiver -> powered toggle latch -> transmitter (lights_on), on full blocks (a diode breaks without
+    # one under it). No lights_on receiver may touch the transmitter, or it would hold itself on. The rear brake
+    # receiver beside the transmitter also keys it while braking, which doubles as brake lights.
+    # The L receiver strongly powers the block it stands on, which touches the rear mount's steering face:
+    # stand it on glass (holds a link, conducts no redstone).
+    s.set((4, Y, 1), "minecraft:white_stained_glass")
+    c.redstone_link(s, (4, Y + 1, 1), "up", FREQ["lights"])
+    s.set((4, Y + 1, 2), "create:powered_toggle_latch", {"facing": "north", "powered": False, "powering": False})
+    c.redstone_link(s, (4, Y + 1, 3), "up", FREQ["lights_on"], receiver=False)
+    for z in (1, 3):
+        c.redstone_link(s, (2, Y + 1, z), "east", FREQ["lights_on"])       # tail lamps via the x=1 blocks
+    for z in (0, 4):
+        c.redstone_link(s, (fx + 2, Y, z), "down", FREQ["lights_on"])      # headlamps: hang under the x=14 corner blocks
+        s.set((fx + 2, Y + 1, z), "minecraft:white_concrete")
+    for z in (1, 3):
+        s.set((1, Y + 1, z), "minecraft:red_concrete")
+    # Lamps: bits_n_bobs headlamps, 9 slots per cell; value 1 = plain, dye id + 2 = dyed (red = 16).
+    lamp = lambda value, slots: c.be("bits_n_bobs:headlamp", headlampPlacements=c.nbt.ByteArray([value if i in slots else 0 for i in range(9)]))
+    for z in (0, 4):
+        s.set((LENGTH - 1, Y + 1, z), "bits_n_bobs:headlamp", {"facing": "east", "forced_on": False, "power": 0}, lamp(1, {6, 7, 8}))
+    for z in (1, 3):
+        s.set((0, Y + 1, z), "bits_n_bobs:headlamp", {"facing": "west", "forced_on": False, "power": 0}, lamp(16, {6, 7, 8}))
+    # Controls and seats: front bench (driver, passenger), rear bench of three.
+    c.linked_typewriter(s, (8, 1, 2), "west", {k: FREQ[v] for k, v in KEYS.items()})
+    for p in ((8, 1, 1), (8, 1, 3), (6, 1, 1), (6, 1, 2), (6, 1, 3)):
         c.seat(s, p, "red")
-    return {"typewriter": typewriter, "driver_seat": seats[0], "passenger_seat": seats[1]}
+    s.set((10, 1, 1), "simulated:steering_wheel", {"facing": "west", "on_floor": False, "waterlogged": False},
+          c.be("simulated:steering_wheel", Material=c.state("minecraft:dark_oak_planks"), ScrollValue=c.nbt.Int(180)))
+    for p in ((9, 1, 1), (7, 1, 1), (7, 1, 2), (7, 1, 3), (9, 1, 2)):
+        s.set(p, "minecraft:red_carpet")
+    # Doors (copycat, white): closed panels sit on the outer skin; hinges at the front edge, like the real car.
+    door = lambda: c.be("copycats:copycat", Material=c.state(MATERIALS[PAINT]), Item=c.item(MATERIALS[PAINT]), EnableCT=c.nbt.Byte(1))
+    for x in (6, 8):
+        for half, y in (("lower", 0), ("upper", 1)):
+            s.set((x, y, 0), "copycats:copycat_door", {"facing": "south", "half": half, "hinge": "left", "open": False, "powered": False}, door())
+            s.set((x, y, 4), "copycats:copycat_door", {"facing": "north", "half": half, "hinge": "right", "open": False, "powered": False}, door())
+    # Hood (y=2 bottom, hinged at the cowl) and trunk lid (hinged toward the cabin): copycat trapdoors.
+    # Only cells with nothing powered below them: receivers weak-power the block above, which would open a lid.
+    for x, z in ((x, z) for x in (fx - 1, fx, fx + 1) for z in (1, 2, 3)):
+        s.set((x, 2, z), "copycats:copycat_trapdoor", {"facing": "east", "half": "bottom", "open": False, "powered": False, "waterlogged": False}, door())
+    for x, z in ((3, 1), (3, 2), (3, 3), (4, 2), (4, 3)):   # not over the lights receiver at (4,1,1)
+        s.set((x, 2, z), "copycats:copycat_trapdoor", {"facing": "west", "half": "bottom", "open": False, "powered": False, "waterlogged": False}, door())
+    c.physics_assembler(s, (2, 1, 2), "east")
+    return {"typewriter": (8, 1, 2), "driver_seat": (8, 1, 1), "passenger_seat": (8, 1, 3),
+            "rear_seats": [(6, 1, 1), (6, 1, 2), (6, 1, 3)], "hood": [(x, 2, z) for x in (fx - 1, fx + 1) for z in (1, 3)], "trunk": [(4, 2, 2), (3, 2, 2)],
+            "assembler": (2, 1, 2), "doors": [(8, 0, 0), (6, 0, 0), (8, 0, 4), (6, 0, 4)]}
 
 
-def build(chassis_only: bool = False, fuelled: bool = False, wiring: dict = WIRING) -> tuple[Structure, dict]:
+# ------------------------------------------------------------------ body
+
+def lerp(a, b, t):
+    return a + (b - a) * np.clip(t, 0, 1)
+
+
+def body_field() -> np.ndarray:
+    """Material field at 1/8 block for the body shell (0 = air), in structure block units.
+
+    Copycats can only anchor a shape to a cell face, so every surface lies on a cell boundary: the beltline at
+    y=2, hood and trunk lids 2/8 thick on top of it, a 2/8 roof on top of y=3, 2/8 side walls on the outer faces.
+    """
+    R = sculpt.R
+    nx, ny, nz = LENGTH * R, HEIGHT * R, WIDTH * R
+    X, Yv, Z = np.meshgrid((np.arange(nx) + 0.5) / R, (np.arange(ny) + 0.5) / R, (np.arange(nz) + 0.5) / R, indexing="ij")
+    dz = np.abs(Z - 2.5)
+    wall = 0.25
+    # Side profile (top of the body): long flat trunk, formal steep backlight, flat roof, raked windshield, long hood.
+    top = np.select(
+        [X < 5.0, X < 6.0, X < 9.75, X < 11.25],
+        [np.full_like(X, 2.25), lerp(2.25, 3.25, (X - 5.0) / 1.0), np.full_like(X, 3.25), lerp(3.25, 2.25, (X - 9.75) / 1.5)],
+        np.full_like(X, 2.25))
+    half = np.full_like(X, 2.5)
+    half = np.where(X > 14.5, 2.5 - (X - 14.5) * 0.5, half)          # softened front corners
+    half = np.where(X < 1.5, 2.5 - (1.5 - X) * 0.25, half)            # squarer rear corners
+    half = np.where(Yv > 3.0, half - 0.125, half)                     # roof edges tucked in over the glass
+    bottom = np.where((X < 1.75) | (X > 14.25), 0.375, 0.125)
+    nose = 15.0 - np.clip(Yv - 1.0, 0, None) * 0.25                  # grille and headlamp face rake back
+    solid = (X >= 1.0) & (X <= nose) & (Yv >= bottom) & (Yv <= top) & (dz <= half)
+    for ax in (REAR_AXLE + 0.5, FRONT_AXLE + 0.5):                    # open wheel arches
+        solid &= ~(((X - ax) ** 2 + (Yv - 0.5) ** 2 <= 1.15 ** 2) & (dz >= 1.5))
+    field = np.where(solid, PAINT, 0).astype(np.int8)
+    inside = (dz <= half - wall) & (Yv >= 1.0)
+    cabin = inside & (X > 5.25) & (X < 11.0) & (Yv < top - wall)
+    trunk = inside & (X > 1.25) & (X < 5.0) & (Yv < 2.0) & (dz < 1.5)
+    bay = inside & (X > 11.0) & (X < 14.0) & (Yv < 2.0) & (dz < 1.5)
+    field[cabin | trunk | bay] = 0
+    shell = field > 0
+    # Greenhouse glass: side windows (C-pillar stays white, thin B-pillar), windshield and backlight.
+    side = shell & (dz > half - wall) & (Yv > 2.0) & (Yv < 3.0)
+    field[side & (((X > 6.0) & (X < 7.9)) | ((X > 8.1) & (X < 10.5)))] = GLASS
+    # Windshield and backlight are solid glass wedges down to the dash / parcel shelf: copycat slopes represent a
+    # wedge exactly, while a thin slanted pane has no copycat equivalent.
+    field[(X > 9.75) & (X < 11.25) & (Yv > 2.0) & (Yv <= top) & (dz < half - wall)] = GLASS
+    field[(X > 5.0) & (X < 6.0) & (Yv > 2.0) & (Yv <= top) & (dz < half - wall)] = GLASS
+    # Chrome: chunky bumpers across both ends, a waterfall grille; red lens band across the tail.
+    field[solid & ((X < 1.5) | (X > 14.5)) & (Yv > 0.125) & (Yv < 0.875)] = CHROME
+    grille = shell & (X > 14.5) & (Yv > 1.0) & (Yv < 2.0) & (dz < 0.75)
+    field[grille] = CHROME
+    field[shell & (X < 1.5) & (Yv > 1.0) & (Yv < 2.0)] = LENS
+    # Interior-only velvet: dash top under the windshield, parcel shelf, rear seat back, front seat backrests.
+    # (Kept to the inner cells z=1..3 so no lining ever shares a cell with the exterior skin.)
+    inner = dz < 1.5
+    field[(X > 10.5) & (X < 11.0) & (Yv > 1.0) & (Yv < 2.0) & inner] = VELVET
+    field[(X > 5.0) & (X < 5.5) & (Yv > 1.0) & (Yv < 2.5) & inner] = VELVET
+    field[(X > 7.75) & (X < 8.0) & (Yv > 1.0) & (Yv < 2.5) & inner & (dz > 0.5)] = VELVET
+    return field
+
+
+def reserved_cells(s: Structure) -> set:
+    """Cells the compiler must not touch: every placed mechanical/accessory block and the tire and lamp spaces."""
+    cells = set(s.blocks)
+    for x in (REAR_AXLE - 1, REAR_AXLE, REAR_AXLE + 1, FRONT_AXLE - 1, FRONT_AXLE, FRONT_AXLE + 1):
+        for z in (0, 4):
+            cells.add((x, 0, z))           # tire space (the wheel well)
+    for p in ((3, 1, 1), (3, 1, 3)):
+        cells.add(p)                       # air above the horn note blocks
+    return cells
+
+
+def floor(s: Structure):
+    """Cabin and trunk floor cells between the mechanics: white underside, red carpet on top in the cabin."""
+    for x in range(1, LENGTH - 1):
+        for z in range(1, 4):
+            if (x, 0, z) in s.blocks:
+                continue
+            # Half-height floor keeps the body light (top speed goes as RPM / mass).
+            c.copycat(s, (x, 0, z), "copycat_slab", MATERIALS[VELVET] if 5 < x < 11 else MATERIALS[PAINT], {"axis": "y", "type": "bottom"})
+
+
+def build(chassis_only: bool = False, fuelled: bool = False, wiring: dict = WIRING, library=None) -> tuple[Structure, dict]:
     s = Structure((LENGTH, HEIGHT, WIDTH))
     points = mechanics(s, wiring, fuelled)
-    # A bare chassis still needs a floor to carry the seats and console.
-    for x in range(1, LENGTH - 1):
-        for z in range(WIDTH):
-            if (x, Y, z) not in s.blocks and z in (0, 4):
-                s.set((x, Y, z), "minecraft:white_concrete")
-    for x in range(5, 10):
-        for z in (1, 3):
-            if (x, Y, z) not in s.blocks:
-                s.set((x, Y, z), "minecraft:white_concrete")
-    points.update(controls(s))
-    c.physics_assembler(s, (1, 1, 2), "east")
-    for z in (1, 2, 3):
-        s.set((1, 0, z), "minecraft:white_concrete")
-    points["assembler"] = (1, 1, 2)
+    points.update(accessories(s))
+    floor(s)
+    stats = {}
+    if not chassis_only:
+        lib = library or sculpt.Library.load()
+        stats = sculpt.compile_field(s, lib, body_field(), MATERIALS, reserved=reserved_cells(s), weights={VELVET: 0.3, CHROME: 2.0, LENS: 1.5})
     c.super_glue(s, (0, 0, 0), (LENGTH - 1, HEIGHT - 1, WIDTH - 1))
+    points["compile"] = stats
     return s, points
 
 
@@ -135,15 +273,8 @@ if __name__ == "__main__":
     ap.add_argument("--output", required=True, help="Path of the .nbt file to write")
     ap.add_argument("--chassis-only", action="store_true")
     ap.add_argument("--fuelled", action="store_true", help="Infinite engine fuel (lab tests only)")
-    ap.add_argument("--wiring", help="JSON overrides for WIRING")
     args = ap.parse_args()
-    wiring = dict(WIRING)
-    if args.wiring:
-        overrides = json.loads(args.wiring)
-        if "steer_left_dx" in overrides:
-            overrides["steer_left_dx"] = {int(k): v for k, v in overrides["steer_left_dx"].items()}
-        wiring.update(overrides)
-    structure, points = build(args.chassis_only, args.fuelled, wiring)
+    structure, points = build(args.chassis_only, args.fuelled)
     result = structure.save(args.output)
-    Path(args.output).with_suffix(".points.json").write_text(json.dumps(points, indent=2))
-    print(json.dumps(result))
+    Path(args.output).with_suffix(".points.json").write_text(json.dumps(points, indent=2, default=str))
+    print(json.dumps({**result, "blocks": len(structure.blocks), "compile": points["compile"]}, default=str))

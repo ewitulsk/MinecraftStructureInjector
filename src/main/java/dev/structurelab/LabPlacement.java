@@ -74,6 +74,11 @@ public final class LabPlacement {
                 }
                 w.clearing++;
             }else if(w.placing<w.parts.size()){
+                if(w.placing==0){
+                    // Clearing can drop items (copycats return their material); remove them before placing.
+                    int y0=LabSession.ORIGIN.getY();
+                    level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,new AABB(-1,y0-1,-1,w.clear[0]+1,y0+w.clear[1]+1,w.clear[2]+1),e->!(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
+                }
                 w.job.state="placing";Part part=w.parts.get(w.placing++);StructureTemplate template=new StructureTemplate();template.load(BuiltInRegistries.BLOCK.asLookup(),part.tag);
                 BlockPos origin=LabSession.ORIGIN.offset(part.offset);
                 if(!template.placeInWorld(level,origin,origin,new StructurePlaceSettings().setKnownShape(true).setIgnoreEntities(part.tag.getList("entities", Tag.TAG_COMPOUND).isEmpty()),net.minecraft.util.RandomSource.create(0),FLAGS))throw new IllegalStateException("Chunk template failed");

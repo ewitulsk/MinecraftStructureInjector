@@ -411,6 +411,60 @@ def catalog_search(query: str, namespace: str = "", limit: int = 40, catalog_pat
 
 
 @mcp.tool()
+def block_shapes(blocks: list[str]) -> dict:
+    """Exact outline boxes (block-local, 0..1) of every non-waterlogged state of each block, from the live game."""
+    return rpc("block_shapes", blocks=blocks)
+
+
+@mcp.tool()
+def list_sublevels(radius: float = 4096) -> dict:
+    """List Sable physics bodies near the lab: uuid, pose position relative to the origin, orientation quaternion,
+    heading of the body's local +X in degrees, tilt from upright, and the plot block bounds (absolute). Blocks of a
+    body are read with inspect_blocks / inspect_block_entities at plot coordinates with absolute=true."""
+    return rpc("sublevels", radius=radius)
+
+
+@mcp.tool()
+def player_setup(mode: str | None = None, pos: list[float] | None = None, yaw: float | None = None,
+                 pitch: float | None = None, item: str | None = None, count: int = 1, dismount: bool = False) -> dict:
+    """Configure the hidden client's player like a survival user: game mode, feet position relative to the origin,
+    view angles and main-hand item ('' empties the hand). Returns pose, mode, held item, vehicle and reach."""
+    args = {k: v for k, v in dict(mode=mode, pos=pos, yaw=yaw, pitch=pitch, item=item).items() if v is not None}
+    if item:
+        args["count"] = count
+    if dismount:
+        args["dismount"] = True
+    return rpc("player", **args)
+
+
+@mcp.tool()
+def player_use(pos: list[int], face: str = "up", hit: list[float] | None = None, sneak: bool = False,
+               absolute: bool = False) -> dict:
+    """Right-click a block face as the client player (the path mods like seats and the linked typewriter handle).
+    pos/hit are relative to the origin unless absolute=true (world or Sable plot coordinates)."""
+    args = dict(pos=pos, face=face, sneak=sneak, absolute=absolute)
+    if hit is not None:
+        args["hit"] = hit
+    return rpc("use", **args)
+
+
+@mcp.tool()
+def player_keys(action: str, keys: list[int]) -> dict:
+    """Press, release or tap GLFW key codes through Minecraft's keyboard handler (W=87 A=65 S=83 D=68 space=32)."""
+    return rpc("key", action=action, keys=keys)
+
+
+@mcp.tool()
+def check_reach(pos: list[int], hit: list[float] | None = None, absolute: bool = False) -> dict:
+    """Survival reach from the player's current eye: distance to the block's nearest point (or `hit`), against the
+    4.5-block interaction range, and whether the eye ray reaches it first (line of sight)."""
+    args = dict(pos=pos, absolute=absolute)
+    if hit is not None:
+        args["hit"] = hit
+    return rpc("reach", **args)
+
+
+@mcp.tool()
 def mod_requirements(path: str) -> dict:
     """Compute the minimum mod set for an .nbt or .excraft file: every mod whose blocks, block entities, entities
     or items (including items inside NBT, such as tires, frequencies and copycat materials) it uses, closed over

@@ -40,13 +40,30 @@ def be(block_entity_id: str, **fields) -> nbt.Compound:
 
 # ---------------------------------------------------------------- copycats
 
+# Copycats+ blocks whose block entity is copycats:multistate_copycat, with their part names (one material per part).
+_BYTE = [f"{v}_{a}{b}" for v in ("top", "bottom") for a in ("north", "south") for b in ("east", "west")]
+MULTISTATE_PARTS = {
+    "copycats:copycat_slab": ["top", "bottom"],
+    "copycats:copycat_byte": _BYTE,
+    "copycats:copycat_half_layer": ["positive_layers", "negative_layers"],
+    "copycats:copycat_stacked_half_layer": ["positive_layers", "negative_layers"],
+    "copycats:copycat_vertical_half_layer": ["positive_layers", "negative_layers"],
+    "copycats:copycat_board": ["up", "down", "north", "south", "east", "west"],
+    "copycats:copycat_byte_panel": ["bottom_left", "bottom_right", "top_left", "top_right"],
+}
+
+
 def copycat(s: Structure, pos, block: str, material: str, properties: dict | None = None,
             material_properties: dict | None = None, connected: bool = True):
     """A single-material copycat (Create copycat_step/panel or any Copycats+ shape).
 
     The `Item` must match the material or the copycat resets to its base on load, so both are always written.
+    Multistate shapes (slab, byte, half layers, board, byte panel) get the material on every part.
     """
     block = ns(block) if ":" in block else "copycats:" + block
+    if block in MULTISTATE_PARTS:
+        mat = material if not material_properties else (material, material_properties)
+        return copycat_parts(s, pos, block, {p: mat for p in MULTISTATE_PARTS[block]}, properties, connected)
     s.set(pos, block, properties, be("copycats:copycat" if block.startswith("copycats:") else "create:copycat",
                                      Material=state(material, material_properties), Item=item(material),
                                      EnableCT=nbt.Byte(1 if connected else 0)))
@@ -110,12 +127,12 @@ def wheel_mount(s: Structure, pos, facing: str, tire: str | None = "offroad:tire
 
 
 def portable_engine(s: Structure, pos, facing: str, color: str = "white", fuel: str | None = None, fuel_count: int = 0,
-                    infinite: bool = False):
+                    infinite: bool = False, reverse: bool = False):
     """Simulated portable engine: 32 RPM on its `facing` side while burning furnace fuel from its single slot.
 
     Survival builds leave it unfuelled (a schematicannon drops fuel anyway); `infinite` is for lab tests only.
     """
-    fields = {}
+    fields = {"ScrollValue": nbt.Int(1 if reverse else 0)}  # rotation direction (0 clockwise, 1 counter-clockwise)
     if fuel and fuel_count:
         fields["Inventory"] = nbt.Compound({"Items": nbt.List[nbt.Compound]([nbt.Compound({"Slot": nbt.Int(0), **item(fuel, fuel_count)})])})
     if infinite:

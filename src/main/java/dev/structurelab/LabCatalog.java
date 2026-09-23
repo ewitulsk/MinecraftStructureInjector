@@ -145,6 +145,36 @@ public final class LabCatalog {
     }
 
     /**
+     * Outline shapes (block-local AABBs) of every state of the given blocks, skipping waterlogged variants. Used to
+     * build exact shape libraries (e.g. for compiling a sculpted surface into copycat blocks).
+     */
+    public static JsonObject shapes(JsonArray blocks) {
+        JsonObject out = new JsonObject();
+        var getter = net.minecraft.world.level.EmptyBlockGetter.INSTANCE;
+        for (JsonElement e : blocks) {
+            ResourceLocation id = ResourceLocation.parse(e.getAsString());
+            if (!BuiltInRegistries.BLOCK.containsKey(id)) throw new IllegalArgumentException("Unknown block " + id);
+            Block block = BuiltInRegistries.BLOCK.get(id);
+            JsonArray states = new JsonArray();
+            for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+                if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)
+                    && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) continue;
+                if (states.size() >= 4096) break;
+                JsonObject j = new JsonObject(), props = new JsonObject();
+                state.getValues().forEach((p, v) -> props.addProperty(p.getName(), nameOf(p, v)));
+                j.add("properties", props);
+                JsonArray boxes = new JsonArray();
+                for (var box : state.getShape(getter, BlockPos.ZERO).toAabbs())
+                    boxes.add(LabBridge.GSON.toJsonTree(new double[]{box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ}));
+                j.add("boxes", boxes);
+                states.add(j);
+            }
+            out.add(id.toString(), states);
+        }
+        return out;
+    }
+
+    /**
      * Run Create's own schematic-print filter on every placed block entity and report which NBT keys a
      * schematicannon (or creative schematic placement) would drop.
      */
