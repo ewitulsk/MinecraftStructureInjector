@@ -18,6 +18,7 @@ class Structure:
         self.size = tuple(size)
         self.blocks: dict[tuple[int, int, int], tuple[str, dict, nbt.Compound | None]] = {}
         self.views: list[dict] = []
+        self.entities: list[nbt.Compound] = []
 
     def set(self, pos, block: str, properties: dict | None = None, block_entity: nbt.Compound | None = None):
         pos = tuple(pos)
@@ -26,6 +27,25 @@ class Structure:
         if ":" not in block:
             block = "minecraft:" + block
         self.blocks[pos] = (block, {k: str(v).lower() for k, v in (properties or {}).items()}, block_entity)
+        return self
+
+    def entity(self, pos, entity: nbt.Compound):
+        """Add a template entity (Create glue, item frames, ...) at a structure-relative position.
+
+        `entity` must carry its registry `id`. Position is written both as `pos` and inside the entity's own `Pos`.
+        """
+        x, y, z = (float(v) for v in pos)
+        if not all(-1 <= v <= n + 1 for v, n in zip((x, y, z), self.size)):
+            raise ValueError(f"Entity position {pos} is outside {self.size}")
+        if "id" not in entity:
+            raise ValueError("Entity NBT needs an id")
+        body = nbt.Compound(entity)
+        body["Pos"] = nbt.List[nbt.Double]([nbt.Double(x), nbt.Double(y), nbt.Double(z)])
+        self.entities.append(nbt.Compound({
+            "pos": nbt.List[nbt.Double]([nbt.Double(x), nbt.Double(y), nbt.Double(z)]),
+            "blockPos": nbt.List[nbt.Int]([nbt.Int(math.floor(x)), nbt.Int(math.floor(y)), nbt.Int(math.floor(z))]),
+            "nbt": body,
+        }))
         return self
 
     def fill(self, start, end, block: str, properties: dict | None = None):
@@ -126,7 +146,9 @@ class Structure:
                 if entity is not None:
                     out.write(header(10,"nbt"));entity.write(out)
                 out.write(b"\x00")
-            out.write(header(9,"entities")+b"\x0a"+struct.pack(">i",0)+b"\x00")
+            out.write(header(9,"entities")+b"\x0a"+struct.pack(">i",len(self.entities)))
+            for e in self.entities: e.write(out)
+            out.write(b"\x00")
         temporary.replace(path)
         views = path.with_suffix(".views.json")
         views.write_text(json.dumps(self.views, indent=2), encoding="utf-8")

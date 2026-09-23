@@ -88,7 +88,7 @@ public final class LabBridge {
                 if(!Boolean.getBoolean("structurelab.hiddenClient"))throw new IllegalStateException("Shutdown is available only in an isolated hidden client");
                 Minecraft.getInstance().execute(()->Minecraft.getInstance().stop());return new JsonObject();
             }
-            case "status": {JsonObject result=LabSession.status();if(job!=null)result.add("job",job.json());result.add("camera",LiveCamera.state());return result;}
+            case "status": {JsonObject result=LabSession.status();var screen=Minecraft.getInstance().screen;result.addProperty("screen",screen==null?null:screen.getClass().getName());result.addProperty("mods",net.neoforged.fml.ModList.get().size());if(job!=null)result.add("job",job.json());result.add("camera",LiveCamera.state());return result;}
             case "blocks": return onServer(()->LabSession.blocks(request.has("query")?request.get("query").getAsString():""));
             case "inspect": return onServer(()->LabSession.inspect(request.getAsJsonArray("positions")));
             case "clearance": return onServer(()->LabSession.clearance(request.getAsJsonArray("positions")));
@@ -102,6 +102,18 @@ public final class LabBridge {
                 boolean jump=request.has("jump")&&request.get("jump").getAsBoolean();
                 try{return onServer(()->LabSession.walkRoute(request.getAsJsonArray("positions"),jump));}finally{release();}
             }
+            case "tick": return onServer(()->LabSim.tick(request));
+            case "catalog": return onServer(()->LabCatalog.build(root.resolve("catalog")));
+            case "fidelity": {
+                if(job!=null&&!ready(job))throw new IllegalStateException("Finish placement before checking schematic fidelity");
+                return onServer(LabCatalog::fidelity);
+            }
+            case "command": {
+                if(job!=null&&!ready(job))throw new IllegalStateException("Finish placement before running commands");
+                return onServer(()->LabSim.command(request.get("command").getAsString()));
+            }
+            case "entities": return onServer(()->LabSim.entities(request));
+            case "block_entities": return onServer(()->LabSim.blockEntities(request.getAsJsonArray("positions")));
             case "camera": return LiveCamera.shoot(request);
             case "camera_state": return LiveCamera.state();
             case "camera_pick": return LiveCamera.pick(request);

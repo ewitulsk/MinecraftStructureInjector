@@ -350,6 +350,75 @@ def snapshot_structure() -> dict:
     return rpc("snapshot")
 
 
+@mcp.tool()
+def sim_tick(action: str = "status", ticks: int = 1) -> dict:
+    """Control simulation. The lab starts frozen (no block entity, entity or physics ticking).
+
+    action: 'unfreeze' runs the game normally (Create kinetics, Sable physics, seats), 'freeze' stops it again,
+    'step' advances a frozen game by `ticks` (1-12000), 'status' reports the state and game time.
+    """
+    return rpc("tick", action=action, ticks=ticks)
+
+
+@mcp.tool()
+def run_command(command: str) -> dict:
+    """Run one allowlisted command (op level 4, positioned at the lab origin) and return its chat output.
+
+    Roots include sable, aerotoolgun, simulated, tick, data, execute, summon, kill, tp, setblock, fill, clone,
+    give, clear, effect, gamemode, time, gamerule, ride and item. Coordinates are absolute world coordinates; the
+    lab origin is (0,-60,0). Examples: 'sable sub_level assemble area 0 -60 0 12 -54 5', 'sable info'.
+    """
+    return rpc("command", command=command)
+
+
+@mcp.tool()
+def list_entities(min: list[float] | None = None, max: list[float] | None = None, nbt: bool = False) -> dict:
+    """List entities in a box relative to the origin (default: placed bounds plus 16). Optionally include SNBT."""
+    args = {"nbt": nbt}
+    if min is not None:
+        args.update(min=min, max=max)
+    return rpc("entities", **args)
+
+
+@mcp.tool()
+def inspect_block_entities(positions: list[list[int]]) -> dict:
+    """Return full block-entity SNBT at up to 256 relative positions, to confirm mod data loaded as authored."""
+    return rpc("block_entities", positions=positions)
+
+
+@mcp.tool()
+def schematic_fidelity() -> dict:
+    """Run Create's schematic-print filter over every placed block entity.
+
+    Reports, per block, which NBT keys a schematicannon (or creative schematic placement) would drop. Kinetic
+    network state is excluded. Blocks whose configuration is lost need a compat mod (see docs/CREATE.md).
+    """
+    return rpc("fidelity")
+
+
+@mcp.tool()
+def build_catalog() -> dict:
+    """Dump the live mod set's blocks, states, tags, tooltips, block-entity schematic policy, items, entities and
+    data-driven physics properties to a JSON file keyed by the mod-set hash. Rebuild whenever mods change."""
+    return rpc("catalog")
+
+
+@mcp.tool()
+def catalog_search(query: str, namespace: str = "", limit: int = 40, catalog_path: str = "") -> dict:
+    """Search the newest catalog for blocks whose id, name, tooltip or tags contain `query` (case-insensitive)."""
+    from . import catalog
+    return catalog.search(query, namespace=namespace, limit=limit, path=catalog_path or None)
+
+
+@mcp.tool()
+def mod_requirements(path: str) -> dict:
+    """Compute the minimum mod set for an .nbt or .excraft file: every mod whose blocks, block entities, entities
+    or items (including items inside NBT, such as tires, frequencies and copycat materials) it uses, closed over
+    required dependencies, with jar names and Modrinth ids when known."""
+    from . import requirements
+    return requirements.analyze(path)
+
+
 def _camera_request(**args) -> dict:
     return rpc("camera", **{k: v for k, v in args.items() if v is not None})
 
