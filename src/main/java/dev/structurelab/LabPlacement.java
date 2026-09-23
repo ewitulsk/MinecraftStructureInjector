@@ -46,7 +46,7 @@ public final class LabPlacement {
             local.put("size",d);local.put("palette",tag.getList("palette", Tag.TAG_COMPOUND));local.put("blocks",entry.getValue());local.put("entities",new ListTag());
             parts.add(new Part(new BlockPos(x,0,z),local));
         }
-        Files.writeString(LabSession.ledger,LabBridge.GSON.toJson(clear));LabSession.previousSize=clear;
+        Files.writeString(LabSession.ledger,LabBridge.GSON.toJson(clear));LabSession.previousSize=clear;LabSession.resetPatches();
         active=new Work(job,size,clear,parts);job.state="clearing";job.processed=0;job.workTotal=((clear[0]+15)/16)*((clear[2]+15)/16)+parts.size();
         return active.done;
     }

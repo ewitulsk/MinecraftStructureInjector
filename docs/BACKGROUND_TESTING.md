@@ -57,6 +57,6 @@ Example local stdio configuration (replace the paths if your checkout differs):
 `inspect_player_clearance` tests static player-sized collision and support.
 `test_walking_route` additionally exercises the server player's native movement,
 gravity displacement and stair collision with no jumps. It is available only in an
-isolated hidden lab after capture completes, accepts up to 512 closely spaced feet
+isolated hidden lab once placement finishes (`placed` or `complete`), accepts up to 512 closely spaced feet
 positions, and restores player position/mode afterwards. It does not simulate
 keyboard input, combat, or multiplayer gameplay.

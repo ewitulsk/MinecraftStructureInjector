@@ -17,7 +17,13 @@ public final class LabBridge {
     public static final Gson GSON=new GsonBuilder().setPrettyPrinting().create();
     public static Path root;
     public static volatile Job job;
-    private static final AtomicBoolean busy=new AtomicBoolean();
+    /** One exclusive user of the world and camera at a time: jobs, live camera frames, patches, snapshots and walks. */
+    static final AtomicBoolean busy=new AtomicBoolean();
+    static void acquire(String what){if(!busy.compareAndSet(false,true))throw new IllegalStateException("A job or camera request is active; wait for it before "+what);}
+    static void release(){busy.set(false);}
+    /** A revision whose blocks are fully placed: captured ("complete") or placed without capture ("placed"). */
+    static boolean ready(Job j){return j!=null&&(j.state.equals("complete")||j.state.equals("placed"));}
+    static Job requireReady(){Job j=job;if(!ready(j))throw new IllegalStateException("Submit a structure and wait for it to reach 'placed' or 'complete' first");return j;}
     private static final ExecutorService IO=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"Structure Lab jobs");t.setDaemon(true);return t;});
     public static final class Job {
         public final String revision=UUID.randomUUID().toString();
@@ -31,11 +37,14 @@ public final class LabBridge {
         public JsonArray views=new JsonArray();
         public final List<JsonObject> captures=new CopyOnWriteArrayList<>();
         public volatile boolean cancelled;
+        /** False when submitted with capture=false: the job ends in the "placed" state without screenshots. */
+        public boolean capture=true;
         public Job() throws Exception { directory=root.resolve("revisions").resolve(revision);Files.createDirectories(directory); }
         public JsonObject json() {
             JsonObject j=new JsonObject();j.addProperty("revision",revision);j.addProperty("state",state);j.addProperty("error",error);
             j.addProperty("captured",captured);j.addProperty("total",views.size());j.addProperty("sha256",sha256);
             j.addProperty("processed",processed);j.addProperty("work_total",workTotal);
+            j.addProperty("capture",capture);j.addProperty("dirty",this==LabBridge.job&&LabSession.dirty);j.addProperty("patches",this==LabBridge.job?LabSession.patchCount:0);
             j.add("views",views);j.add("captures",GSON.toJsonTree(captures));j.addProperty("directory",directory.toString());
             return j;
         }
@@ -79,13 +88,37 @@ public final class LabBridge {
                 if(!Boolean.getBoolean("structurelab.hiddenClient"))throw new IllegalStateException("Shutdown is available only in an isolated hidden client");
                 Minecraft.getInstance().execute(()->Minecraft.getInstance().stop());return new JsonObject();
             }
-            case "status": {JsonObject result=LabSession.status();if(job!=null)result.add("job",job.json());return result;}
+            case "status": {JsonObject result=LabSession.status();if(job!=null)result.add("job",job.json());result.add("camera",LiveCamera.state());return result;}
             case "blocks": return onServer(()->LabSession.blocks(request.has("query")?request.get("query").getAsString():""));
             case "inspect": return onServer(()->LabSession.inspect(request.getAsJsonArray("positions")));
             case "clearance": return onServer(()->LabSession.clearance(request.getAsJsonArray("positions")));
             case "walk_route": {
-                if(job!=null&&!job.state.equals("complete"))throw new IllegalStateException("Finish capture before testing movement");
-                return onServer(()->LabSession.walkRoute(request.getAsJsonArray("positions")));
+                if(job!=null&&!ready(job))throw new IllegalStateException("Finish placement before testing movement");
+                acquire("testing movement");
+                try{return onServer(()->LabSession.walkRoute(request.getAsJsonArray("positions")));}finally{release();}
+            }
+            case "camera": return LiveCamera.shoot(request);
+            case "camera_state": return LiveCamera.state();
+            case "camera_pick": return LiveCamera.pick(request);
+            case "camera_release": return LiveCamera.release();
+            case "patch": {
+                Job current=requireReady();
+                acquire("patching blocks");
+                try{JsonObject out=onServer(current,()->LabSession.patch(request.getAsJsonArray("ops")));LiveCamera.worldChanged=true;return out;}finally{release();}
+            }
+            case "snapshot": {
+                Job current=requireReady();
+                acquire("taking a snapshot");
+                try{
+                    CompoundTag tag=onServer(current,()->LabSession.snapshot(current.directory.resolve("structure.nbt")));
+                    Path temp=current.directory.resolve("structure.tmp");NbtIo.writeCompressed(tag,temp);
+                    onServer(current,()->LabSession.validate(temp));
+                    Files.move(temp,current.directory.resolve("structure.nbt"),StandardCopyOption.REPLACE_EXISTING);
+                    current.sha256=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(current.directory.resolve("structure.nbt"))));
+                    onServer(current,()->{LabSession.patched.clear();LabSession.dirty=false;return true;});persist(current);
+                    Path latest=root.resolve("latest.json");Files.writeString(latest,GSON.toJson(current.json()));
+                    JsonObject out=current.json();out.addProperty("blocks",tag.getList("blocks",Tag.TAG_COMPOUND).size());out.addProperty("palette",tag.getList("palette",Tag.TAG_COMPOUND).size());return out;
+                }finally{release();}
             }
             case "job": {if(job==null)throw new IllegalStateException("No job submitted");return job.json();}
             case "cancel": {if(job!=null)job.cancelled=true;return job==null?new JsonObject():job.json();}
@@ -95,18 +128,18 @@ public final class LabBridge {
             }
             case "submit": {
                 onServer(()->{LabSession.requireLab();return true;});
-                if(!busy.compareAndSet(false,true))throw new IllegalStateException("A job is active; wait or cancel it");
+                acquire("submitting");
                 Job next;
-                try{next=new Job();}catch(Exception e){busy.set(false);throw e;}
+                try{next=new Job();next.capture=!request.has("capture")||request.get("capture").getAsBoolean();}catch(Exception e){busy.set(false);throw e;}
                 job=next;
                 IO.execute(()->runSubmission(next,request));return next.json();
             }
             case "recapture": {
                 Job previous=job;
-                if(previous==null||!previous.state.equals("complete"))throw new IllegalStateException("Complete a revision before recapturing");
+                if(!ready(previous))throw new IllegalStateException("Place a revision before recapturing");
                 if(!previous.revision.equals(request.get("revision").getAsString()))throw new IllegalArgumentException("Stale revision");
                 onServer(previous,()->{LabSession.requireLab();return true;});
-                if(!busy.compareAndSet(false,true))throw new IllegalStateException("A job is active");
+                acquire("recapturing");
                 try{
                     Job next=new Job();next.sha256=previous.sha256;
                     next.views=request.has("views")?expandViews(request.getAsJsonArray("views"),new CompoundTag()):previous.views.deepCopy();
@@ -133,10 +166,15 @@ public final class LabBridge {
             if(next.cancelled)throw new CancellationException();
             next.state="placing";persist(next);
             CompletableFuture<Void> clientReady=new CompletableFuture<>();
-            Minecraft.getInstance().execute(()->{next.pauseBefore=Minecraft.getInstance().options.pauseOnLostFocus;Minecraft.getInstance().options.pauseOnLostFocus=false;Minecraft.getInstance().setScreen(null);clientReady.complete(null);});
+            Minecraft.getInstance().execute(()->{LiveCamera.endSession();next.pauseBefore=Minecraft.getInstance().options.pauseOnLostFocus;Minecraft.getInstance().options.pauseOnLostFocus=false;Minecraft.getInstance().setScreen(null);clientReady.complete(null);});
             clientReady.get(30,TimeUnit.SECONDS);
             onServer(next,()->LabPlacement.begin(tag,next)).get(300,TimeUnit.SECONDS);
+            LiveCamera.worldChanged=true;
             if(next.cancelled)throw new CancellationException();
+            if(!next.capture){
+                Minecraft.getInstance().execute(()->{if(next.pauseBefore!=null)Minecraft.getInstance().options.pauseOnLostFocus=next.pauseBefore;});
+                complete(next,"placed");return;
+            }
             next.state="capturing";persist(next);
             Minecraft.getInstance().execute(()->LabCapture.begin(next));
         }catch(Exception e){fail(next,e);}
@@ -187,10 +225,11 @@ public final class LabBridge {
         try{persist(j);}catch(Exception ignored){}busy.set(false);
         if(j.pauseBefore!=null)Minecraft.getInstance().execute(()->Minecraft.getInstance().options.pauseOnLostFocus=j.pauseBefore);
     }
-    public static void complete(Job j){
+    public static void complete(Job j){complete(j,"complete");}
+    public static void complete(Job j,String finalState){
         IO.execute(()->{
             try{
-                j.state="complete";persist(j);
+                j.state=finalState;persist(j);
                 Path latest=root.resolve("latest.json");String old=null;
                 if(Files.exists(latest))old=JsonParser.parseString(Files.readString(latest)).getAsJsonObject().get("revision").getAsString();
                 Files.writeString(latest,GSON.toJson(j.json()));

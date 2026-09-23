@@ -26,6 +26,7 @@ public final class LabCapture {
         Minecraft mc=Minecraft.getInstance();
         if(mc.player==null||mc.level==null||job.world!=LabSession.server){LabBridge.fail(job,new IllegalStateException("Client lab world not ready"));return;}
         try{
+            LiveCamera.endSession(); // restore live-camera options before saving the originals below
             active=job;index=0;writing=false;
             oldPause=job.pauseBefore==null?mc.options.pauseOnLostFocus:job.pauseBefore;oldHidden=mc.options.hideGui;oldBob=mc.options.bobView().get();oldFov=mc.options.fov().get();oldCamera=mc.options.getCameraType();
             oldDistance=mc.options.renderDistance().get();int distance=oldDistance;
@@ -42,7 +43,7 @@ public final class LabCapture {
     private static void next(){
         if(active.world!=LabSession.server)throw new IllegalStateException("Lab world changed during capture");
         JsonObject v=active.views.get(index).getAsJsonObject();
-        Minecraft.getInstance().options.fov().set(v.get("fov").getAsInt());
+        Minecraft.getInstance().options.fov().set(v.get("fov").getAsInt());LiveCamera.requestedFov=v.get("fov").getAsInt();
         movedAt=System.nanoTime();stableFrames=0;
         var world=active.world;
         move=world.submit(()->{if(world!=LabSession.server)throw new IllegalStateException("Lab world changed during capture");LabSession.move(v);});
@@ -95,7 +96,7 @@ public final class LabCapture {
     }
     private static void restore(){
         Minecraft mc=Minecraft.getInstance();mc.options.pauseOnLostFocus=oldPause;mc.options.bobView().set(oldBob);mc.options.fov().set(oldFov);mc.options.setCameraType(oldCamera);mc.options.renderDistance().set(oldDistance);
-        mc.options.hideGui=oldHidden;
+        mc.options.hideGui=oldHidden;LiveCamera.requestedFov=Double.NaN;
         if(!mc.getWindow().isFullscreen())mc.getWindow().setWindowed(oldWidth,oldHeight);
     }
     private static void abort(Throwable e){if(active==null)return;LabBridge.Job j=active;try{restore();}finally{active=null;writing=false;LabBridge.fail(j,e);}}
