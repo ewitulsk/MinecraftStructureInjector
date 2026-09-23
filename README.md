@@ -4,6 +4,8 @@
 
 A NeoForge mod and local MCP server for generating NBT structures, placing each revision into a dedicated superflat world, and returning labeled screenshots rendered by Minecraft.
 
+The local 1.21.1 build also runs against a **modded** profile and builds [Create, Create Aeronautics and Sable](docs/CREATE.md) content: a live mod catalog, a Copycats+ shape compiler, physics-body tools, a survival player that drives through the real client, schematic-fidelity checks, compat-mod scaffolding and minimum-mod-set manifests. The worked example is a drivable [1989 Mercury Grand Marquis](docs/GRAND_MARQUIS.md), verified end to end in survival ([gallery](gallery/grand-marquis/README.md)).
+
 The local 1.21.1 build also includes [Rust from MW2 (2009)](docs/RUST.md): the tower reachable by the centre ladder and the exhaust chute, ten key routes walked natively and a boundary with 0 escapes, in an [85-angle gallery](gallery/rust/index.html).
 
 The local 1.21.1 build includes [Classic Raid](docs/RAID.md), with [121 camera views](gallery/raid/index.html), four review passes and verified connecting walking routes.
@@ -54,6 +56,13 @@ The mod exposes a local HTTP bridge; the external Python process exposes MCP ove
 | `analyze_reachability` | Flood-fill every standing position a player can reach using live collision; report boundary escapes with the path to each, check named targets and draw a top-down map. |
 | `verify_route` | Find the route to a target with `analyze_reachability`, then walk it with native movement. |
 | `export_structure` | Copy the clean NBT and package a vanilla 1.21.1 datapack ZIP. |
+| `build_catalog` / `catalog_search` | Dump / query the live mod set: blocks, states, tags, tooltips, block entities and their Create schematic policy, items, entities, Sable physics data. |
+| `block_shapes` | Exact outline boxes of every state of given blocks (feeds the copycat compiler). |
+| `sim_tick` / `run_command` | Freeze, unfreeze or step the game; run allowlisted commands (`sable`, `aerotoolgun`, `simulated`, world tools). |
+| `list_sublevels` / `list_entities` / `inspect_block_entities` | Sable physics bodies (pose, plot bounds), entities, block-entity SNBT (`absolute=true` reads inside a body). |
+| `player_setup` / `player_use` / `player_keys` / `check_reach` | Act as a survival player through the real client: mode, pose, held item, right-clicks, keyboard, reach and line of sight. |
+| `schematic_fidelity` | Run Create's schematic-print filter over the placed build and report dropped block-entity keys. |
+| `mod_requirements` | Minimum mod set for an `.nbt` / `.excraft`: jars, versions, Modrinth ids, closed over dependencies. |
 
 Example calls, using absolute paths:
 
@@ -153,7 +162,7 @@ Limits are explicit resource budgets, not claims that every maximum-size combina
 - Width and length: at most 1024 each. Height: at most the world permits; the default lab origin permits **380** blocks through Y=319.
 - Bounding volume: **16,000,000 positions**, even for sparse NBT. Combined old/new cleanup bounding volume: **32,000,000 positions**. At most **1,000,000 explicit block records**, 64 MiB compressed input, and a 256 MiB NBT accounting budget. Very different shapes may require a fresh lab world.
 - Up to 1024 angle definitions are accepted. Tested examples include the five-angle house and the 429,341-record Capitol with 16 angles at 1920×1080. Raid additionally qualified 121 angles and a 496,949-record portable export on 1.21.1. The full 1024-angle limit and maximum volume have not been performance-qualified.
-- One palette; entity templates and multi-palette structures are rejected. Block entities are supported, but arbitrary mod-specific block-entity behavior is not comprehensively validated.
+- One palette; multi-palette structures are rejected. Template entities (up to 4096, e.g. Create Super Glue) are placed after the blocks and kept by snapshots. Block entities are supported, but arbitrary mod-specific block-entity behavior is not comprehensively validated.
 - No disk quota, automatic failed-job pruning, dedicated-server/RCON workflow, or shader compatibility guarantee yet.
 - Export removes Structure Lab pads. Builds using other mods retain those dependencies; `export_structure` reports their namespaces. The example exports with no non-vanilla dependencies.
 

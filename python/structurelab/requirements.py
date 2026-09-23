@@ -95,6 +95,6 @@ def analyze(path: str | Path, profile: str | Path | None = None) -> dict:
 
 def write(path: str | Path, output: str | Path | None = None, profile=None) -> Path:
     result = analyze(path, profile)
-    output = Path(output or Path(path).with_suffix(".requirements.json"))
+    output = Path(output or Path(path).with_name(Path(path).name + ".requirements.json"))
     output.write_text(json.dumps(result, indent=2), encoding="utf-8")
     return output
