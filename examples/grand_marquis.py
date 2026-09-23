@@ -46,55 +46,63 @@ KEYS = {"w": "forward", "s": "reverse", "a": "left", "d": "right", "space": "bra
 # face of each front mount steers left, are properties of the mods and are confirmed in the live lab.
 WIRING = {
     "gearshift_facing": "north",
-    "forward_side": "south",    # receiver beside the gearshift at z-1 (north) or z+1 (south)
+    "forward_side": "north",    # receiver beside the gearshift at z-1 (north) or z+1 (south)
     # For each front mount (z), the X offset (+1 front face / -1 back face) of the receiver that steers LEFT.
     "steer_left_dx": {1: -1, 3: +1},
     "suspension": 40,
+    "tire": "offroad:tire",
 }
 
 
 def mechanics(s: Structure, wiring: dict = WIRING, fuelled: bool = False):
-    """Place the drive train, steering, brake receivers and controls. Returns named interaction points.
+    """Place the drive train, steering and brake receivers. Returns named interaction points.
 
-    A Create gearbox reverses straight-through connections, so the rear mounts are coupled by a plain cogwheel
-    (one rigid axle: both wheels turn together). The driveshaft reaches that axle through a meshing cogwheel.
+    Power: two portable engines (2 x 2048 SU at 32 RPM) meet in a gearbox under the dash. Two 2x stages (a
+    powered adjustable chain gearshift driving an encased chain drive) raise that to 128 RPM at the rear wheels;
+    two wheel mounts load 16 SU/RPM each, 4096 SU at 128 RPM. The second stage's chain drive *is* the rear axle:
+    a straight-through shaft, so both wheels turn together (a Create gearbox would reverse one of them).
+    Chain parts: the lower coordinate is `start`; an x-axis chain along z has axis_along_first=false.
     """
-    z_mid = 2
-    # Wheel mounts: tire on the outward face (north for z=1, south for z=3); drive shaft enters from the back face.
+    tire = wiring["tire"]
     for x in (REAR_AXLE, FRONT_AXLE):
-        c.wheel_mount(s, (x, Y, 1), "north", "offroad:small_tire", wiring["suspension"])
-        c.wheel_mount(s, (x, Y, 3), "south", "offroad:small_tire", wiring["suspension"])
-    rx = REAR_AXLE
-    s.set((rx, Y, z_mid), "create:cogwheel", {"axis": "z"})          # rear axle
-    s.set((rx + 1, Y, z_mid), "create:cogwheel", {"axis": "z"})      # meshes with the axle cog
-    s.set((rx + 1, Y, 3), "create:gearbox", {"axis": "y"})           # turns the z=3 driveshaft onto the cog
-    for x in range(rx + 2, rx + 3):
-        s.set((x, Y, 3), "create:shaft", {"axis": "x"})
-    s.set((rx + 3, Y, 3), "create:gearbox", {"axis": "y"})           # tunnel (z=2) -> z=3 jog
-    s.set((rx + 3, Y, z_mid), "create:gearbox", {"axis": "y"})
-    engine_x = FRONT_AXLE - 1
-    c.portable_engine(s, (engine_x, Y, z_mid), "west", "white", infinite=fuelled)
-    shift_x = engine_x - 2
-    s.set((engine_x - 1, Y, z_mid), "create:shaft", {"axis": "x"})
-    s.set((shift_x, Y, z_mid), "simulated:directional_gearshift",
-          {"facing": wiring["gearshift_facing"], "axis_along_first": "true", "left_powered": "false", "right_powered": "false"})
-    assert shift_x - 1 == rx + 3, "driveshaft layout assumes the gearshift sits right in front of the jog gearbox"
-    fwd_z = z_mid - 1 if wiring["forward_side"] == "north" else z_mid + 1
-    rev_z = 2 * z_mid - fwd_z
-    c.redstone_link(s, (shift_x, Y, fwd_z), "north" if fwd_z < z_mid else "south", FREQ["forward"])
-    c.redstone_link(s, (shift_x, Y, rev_z), "north" if rev_z < z_mid else "south", FREQ["reverse"])
+        c.wheel_mount(s, (x, Y, 1), "north", tire, wiring["suspension"])
+        c.wheel_mount(s, (x, Y, 3), "south", tire, wiring["suspension"])
+    fx, rx = FRONT_AXLE, REAR_AXLE
+    # Engines: E1 in the bay behind the front axle, E2 under the passenger side of the dash.
+    c.portable_engine(s, (fx - 1, Y, 2), "west", "white", infinite=fuelled)
+    c.portable_engine(s, (fx - 2, Y, 3), "north", "white", infinite=fuelled)
+    s.set((fx - 2, Y, 2), "create:gearbox", {"axis": "y"})
+    # Stage 1 (under the dash): gearshift at z=2 takes the gearbox output, chain drive at z=1 runs at 2x.
+    sx = fx - 3
+    s.set((sx, Y, 2), "create:adjustable_chain_gearshift", {"axis": "x", "axis_along_first": "false", "part": "end", "powered": "true"})
+    s.set((sx, Y, 1), "create:encased_chain_drive", {"axis": "x", "axis_along_first": "false", "part": "start"})
+    s.set((sx, Y + 1, 2), "minecraft:redstone_block")   # holds stage 1 at 2x (inside the centre console)
+    # Forward / neutral / reverse, then back along the driver's side of the tunnel to the rear axle.
+    dx = sx - 1
+    s.set((dx, Y, 1), "simulated:directional_gearshift",
+          {"facing": "north", "axis_along_first": "true", "left_powered": "false", "right_powered": "false"})
+    fwd_z, rev_z = (0, 2) if wiring["forward_side"] == "north" else (2, 0)
+    c.redstone_link(s, (dx, Y, fwd_z), "north" if fwd_z == 0 else "south", FREQ["forward"])
+    c.redstone_link(s, (dx, Y, rev_z), "north" if rev_z == 0 else "south", FREQ["reverse"])
+    for x in range(rx + 2, dx):
+        s.set((x, Y, 1), "create:shaft", {"axis": "x"})
+    s.set((rx + 1, Y, 1), "create:gearbox", {"axis": "y"})
+    # Stage 2 = rear axle: the gearshift (x=rx+1) drives the axle chain drive (x=rx) at 2x.
+    s.set((rx, Y, 2), "create:encased_chain_drive", {"axis": "z", "axis_along_first": "true", "part": "start"})
+    s.set((rx + 1, Y, 2), "create:adjustable_chain_gearshift", {"axis": "z", "axis_along_first": "true", "part": "end", "powered": "true"})
+    s.set((rx + 1, Y + 1, 2), "minecraft:redstone_block")  # holds stage 2 at 2x (under the rear armrest)
     # Steering receivers on the front mounts' side faces (attached to the mount, facing away from it).
-    for z, dx in wiring["steer_left_dx"].items():
-        c.redstone_link(s, (FRONT_AXLE + dx, Y, z), "east" if dx > 0 else "west", FREQ["left"])
-        c.redstone_link(s, (FRONT_AXLE - dx, Y, z), "east" if -dx > 0 else "west", FREQ["right"])
+    for z, sdx in wiring["steer_left_dx"].items():
+        c.redstone_link(s, (fx + sdx, Y, z), "east" if sdx > 0 else "west", FREQ["left"])
+        c.redstone_link(s, (fx - sdx, Y, z), "east" if -sdx > 0 else "west", FREQ["right"])
     # Brakes: receivers on top of every mount.
-    for x in (REAR_AXLE, FRONT_AXLE):
+    for x in (rx, fx):
         for z in (1, 3):
             c.redstone_link(s, (x, Y + 1, z), "up", FREQ["brake"])
-    return {"engine": (engine_x, Y, z_mid), "gearshift": (shift_x, Y, z_mid)}
+    return {"engines": [(fx - 1, Y, 2), (fx - 2, Y, 3)], "gearshift": (dx, Y, 1)}
 
 
-def controls(s: Structure, typewriter=(8, 1, 2), seats=((7, 1, 1), (7, 1, 3))):
+def controls(s: Structure, typewriter=(7, 1, 2), seats=((7, 1, 1), (7, 1, 3))):
     c.linked_typewriter(s, typewriter, "west", {k: FREQ[v] for k, v in KEYS.items()})
     for p in seats:
         c.seat(s, p, "red")
@@ -115,7 +123,8 @@ def build(chassis_only: bool = False, fuelled: bool = False, wiring: dict = WIRI
                 s.set((x, Y, z), "minecraft:white_concrete")
     points.update(controls(s))
     c.physics_assembler(s, (1, 1, 2), "east")
-    s.set((1, 0, 2), "minecraft:white_concrete")
+    for z in (1, 2, 3):
+        s.set((1, 0, z), "minecraft:white_concrete")
     points["assembler"] = (1, 1, 2)
     c.super_glue(s, (0, 0, 0), (LENGTH - 1, HEIGHT - 1, WIDTH - 1))
     return s, points
