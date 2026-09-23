@@ -116,6 +116,7 @@ public final class LabBridge {
             case "player": return onServer(()->LabPlayer.setup(request));
             case "reach": return onServer(()->LabPlayer.reach(request));
             case "use": return LabPlayer.use(request);
+            case "aim": return LabPlayer.aim(request);
             case "key": return LabPlayer.key(request);
             case "sublevels": return onServer(()->LabSable.list(request));
             case "command_usage": return onServer(()->LabSim.usage(request.get("root").getAsString()));

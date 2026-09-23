@@ -128,6 +128,50 @@ public final class LabPlayer {
         });
     }
 
+    /**
+     * Client side, the faithful path: turn the player to look at an absolute world point, let the game's own
+     * crosshair pick decide what is under it (Sable includes physics bodies), and right-click only if the pick
+     * lands on the expected block. Proves a real player standing there could see and click the target.
+     */
+    public static JsonObject aim(JsonObject request) throws Exception {
+        requireHidden();
+        double[] t = LabSim.vec(request.getAsJsonArray("point"));
+        JsonArray e = request.getAsJsonArray("expect");
+        BlockPos expect = new BlockPos(e.get(0).getAsInt(), e.get(1).getAsInt(), e.get(2).getAsInt());
+        boolean doUse = !request.has("use") || request.get("use").getAsBoolean();
+        boolean sneak = request.has("sneak") && request.get("sneak").getAsBoolean();
+        return onClient(() -> {
+            var mc = Minecraft.getInstance(); var player = mc.player;
+            if (player == null || mc.gameMode == null) throw new IllegalStateException("No client player");
+            Vec3 eye = player.getEyePosition(), to = new Vec3(t[0], t[1], t[2]).subtract(eye);
+            float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)), pitch = (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z)));
+            player.setYRot(yaw); player.setXRot(pitch); player.yRotO = yaw; player.xRotO = pitch;
+            mc.gameRenderer.pick(1.0f);
+            JsonObject out = new JsonObject();
+            out.addProperty("distance", to.length()); out.addProperty("yaw", yaw); out.addProperty("pitch", pitch);
+            var hit = mc.hitResult;
+            out.addProperty("hit_type", hit == null ? "none" : hit.getType().toString());
+            boolean onTarget = false;
+            if (hit instanceof BlockHitResult bh && hit.getType() == HitResult.Type.BLOCK) {
+                BlockPos hp = bh.getBlockPos();
+                out.add("hit_pos", LabBridge.GSON.toJsonTree(new int[]{hp.getX(), hp.getY(), hp.getZ()}));
+                out.addProperty("hit_state", mc.level.getBlockState(hp).toString());
+                onTarget = hp.equals(expect);
+                if (onTarget && doUse) {
+                    player.setShiftKeyDown(sneak);
+                    var result = mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, bh);
+                    if (result.shouldSwing()) player.swing(InteractionHand.MAIN_HAND);
+                    player.setShiftKeyDown(false);
+                    out.addProperty("result", result.toString());
+                }
+            } else if (hit instanceof net.minecraft.world.phys.EntityHitResult eh) {
+                out.addProperty("hit_entity", BuiltInRegistries.ENTITY_TYPE.getKey(eh.getEntity().getType()).toString());
+            }
+            out.addProperty("on_target", onTarget);
+            return out;
+        });
+    }
+
     /** Client side: press or release keys through KeyboardHandler, exactly as GLFW would deliver them. */
     public static JsonObject key(JsonObject request) throws Exception {
         requireHidden();

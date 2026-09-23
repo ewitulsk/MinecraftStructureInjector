@@ -18,7 +18,8 @@ Brake, horn, lights
     L pulses a powered toggle latch that keys a transmitter; receivers behind the headlamps and tail lamps light
     them through solid conducting body blocks.
 Survival access
-    Front and rear doors open; the hood (hinged at the cowl) opens onto both engines' fuel slots; the trunk lid opens
+    Front and rear doors open; the side-hinged hood panels open onto all four engines' fuel slots (step onto the
+    front bumper: at this scale the lids sit above standing eye height); the trunk lid opens
     onto the Physics Assembler (hold and drag to assemble or disassemble the car). The typewriter is in reach of the
     driver's seat.
 """
@@ -51,11 +52,14 @@ FREQ = {
 KEYS = {"w": "forward", "s": "reverse", "a": "left", "d": "right", "space": "brake", "h": "horn", "l": "lights"}
 
 WIRING = {
-    "forward_side": "north",
+    "forward_side": "south",
     "steer_left_dx": {1: -1, 3: +1},
     "suspension": 40,
     "tire": "offroad:tire",
-    "reverse_east": False,   # engine rotation direction per facing, so all four agree on the shared chain
+    # Engines facing each other on the shared chain must be authored with opposite rotation settings. Left equal,
+    # the game flips whichever engine starts second to match the first, so the car's forward direction would depend
+    # on the order a player fuels the engines.
+    "reverse_east": True,
     "reverse_west": False,
 }
 
@@ -152,7 +156,8 @@ def accessories(s: Structure) -> dict:
     c.linked_typewriter(s, (8, 1, 2), "west", {k: FREQ[v] for k, v in KEYS.items()})
     for p in ((8, 1, 1), (8, 1, 3), (6, 1, 1), (6, 1, 2), (6, 1, 3)):
         c.seat(s, p, "red")
-    s.set((10, 1, 1), "simulated:steering_wheel", {"facing": "west", "on_floor": False, "waterlogged": False},
+    # Steering wheel on the dash top, leaving the footwells open: the front engines are fuelled through them.
+    s.set((10, 2, 1), "simulated:steering_wheel", {"facing": "west", "on_floor": False, "waterlogged": False},
           c.be("simulated:steering_wheel", Material=c.state("minecraft:dark_oak_planks"), ScrollValue=c.nbt.Int(180)))
     for p in ((9, 1, 1), (7, 1, 1), (7, 1, 2), (7, 1, 3), (9, 1, 2)):
         s.set(p, "minecraft:red_carpet")
@@ -162,15 +167,18 @@ def accessories(s: Structure) -> dict:
         for half, y in (("lower", 0), ("upper", 1)):
             s.set((x, y, 0), "copycats:copycat_door", {"facing": "south", "half": half, "hinge": "left", "open": False, "powered": False}, door())
             s.set((x, y, 4), "copycats:copycat_door", {"facing": "north", "half": half, "hinge": "right", "open": False, "powered": False}, door())
-    # Hood (y=2 bottom, hinged at the cowl) and trunk lid (hinged toward the cabin): copycat trapdoors.
+    # Hood and trunk lid (y=2, bottom half): copycat trapdoors.
     # Only cells with nothing powered below them: receivers weak-power the block above, which would open a lid.
+    # Lids hinge along the car (an open panel stands on the edge of its cell nearest the centreline) so opened
+    # panels never block the view along the car from a bumper to the engines or the assembler.
+    side = lambda z: "north" if z <= 2 else "south"   # open panel on the inner edge (towards the centreline)
     for x, z in ((x, z) for x in (fx - 1, fx, fx + 1) for z in (1, 2, 3)):
-        s.set((x, 2, z), "copycats:copycat_trapdoor", {"facing": "east", "half": "bottom", "open": False, "powered": False, "waterlogged": False}, door())
-    for x, z in ((3, 1), (3, 2), (3, 3), (4, 2), (4, 3)):   # not over the lights receiver at (4,1,1)
-        s.set((x, 2, z), "copycats:copycat_trapdoor", {"facing": "west", "half": "bottom", "open": False, "powered": False, "waterlogged": False}, door())
+        s.set((x, 2, z), "copycats:copycat_trapdoor", {"facing": side(z), "half": "bottom", "open": False, "powered": False, "waterlogged": False}, door())
+    for x, z in ((2, 2), (3, 1), (3, 2), (3, 3), (4, 2), (4, 3)):   # not over the lamp/lights receivers
+        s.set((x, 2, z), "copycats:copycat_trapdoor", {"facing": side(z), "half": "bottom", "open": False, "powered": False, "waterlogged": False}, door())
     c.physics_assembler(s, (2, 1, 2), "east")
     return {"typewriter": (8, 1, 2), "driver_seat": (8, 1, 1), "passenger_seat": (8, 1, 3),
-            "rear_seats": [(6, 1, 1), (6, 1, 2), (6, 1, 3)], "hood": [(x, 2, z) for x in (fx - 1, fx + 1) for z in (1, 3)], "trunk": [(4, 2, 2), (3, 2, 2)],
+            "rear_seats": [(6, 1, 1), (6, 1, 2), (6, 1, 3)], "hood": [(x, 2, z) for x in (fx - 1, fx + 1) for z in (1, 3)], "trunk": [(2, 2, 2), (3, 2, 2), (4, 2, 2)],
             "assembler": (2, 1, 2), "doors": [(8, 0, 0), (6, 0, 0), (8, 0, 4), (6, 0, 4)]}
 
 
@@ -193,9 +201,10 @@ def body_field() -> np.ndarray:
     wall = 0.25
     # Side profile (top of the body): long flat trunk, formal steep backlight, flat roof, raked windshield, long hood.
     top = np.select(
-        [X < 5.0, X < 6.0, X < 9.75, X < 11.25],
-        [np.full_like(X, 2.25), lerp(2.25, 3.25, (X - 5.0) / 1.0), np.full_like(X, 3.25), lerp(3.25, 2.25, (X - 9.75) / 1.5)],
-        np.full_like(X, 2.25))
+        [X < 2.0, X < 5.0, X < 6.0, X < 9.75, X < 11.25, X < 14.0],
+        [np.full_like(X, 2.0), np.full_like(X, 2.25), lerp(2.25, 3.25, (X - 5.0) / 1.0), np.full_like(X, 3.25),
+         lerp(3.25, 2.25, (X - 9.75) / 1.5), np.full_like(X, 2.25)],
+        np.full_like(X, 2.0))   # nose and tail lips at the fender line: clear sight into the bay and trunk
     half = np.full_like(X, 2.5)
     half = np.where(X > 14.5, 2.5 - (X - 14.5) * 0.5, half)          # softened front corners
     half = np.where(X < 1.5, 2.5 - (1.5 - X) * 0.25, half)            # squarer rear corners
@@ -221,13 +230,17 @@ def body_field() -> np.ndarray:
     field[(X > 5.0) & (X < 6.0) & (Yv > 2.0) & (Yv <= top) & (dz < half - wall)] = GLASS
     # Chrome: chunky bumpers across both ends, a waterfall grille; red lens band across the tail.
     field[solid & ((X < 1.5) | (X > 14.5)) & (Yv > 0.125) & (Yv < 0.875)] = CHROME
+    # The bumpers stand half a block proud of the body: a survival player jumps onto them to reach under the
+    # hood and trunk lids (at 2.5:1 the lids sit above standing eye height).
+    bumper = (dz < 2.4) & (Yv > 0.125) & (Yv < 0.875) & (((X > 0.5) & (X < 1.0)) | ((X > 15.0) & (X < 15.5)))
+    field[bumper] = CHROME
     grille = shell & (X > 14.5) & (Yv > 1.0) & (Yv < 2.0) & (dz < 0.75)
     field[grille] = CHROME
     field[shell & (X < 1.5) & (Yv > 1.0) & (Yv < 2.0)] = LENS
     # Interior-only velvet: dash top under the windshield, parcel shelf, rear seat back, front seat backrests.
     # (Kept to the inner cells z=1..3 so no lining ever shares a cell with the exterior skin.)
     inner = dz < 1.5
-    field[(X > 10.5) & (X < 11.0) & (Yv > 1.0) & (Yv < 2.0) & inner] = VELVET
+    field[(X > 10.5) & (X < 11.0) & (Yv > 1.0) & (Yv < 2.0) & inner & (np.abs(Z - 2.5) < 0.5)] = VELVET  # centre stack
     field[(X > 5.0) & (X < 5.5) & (Yv > 1.0) & (Yv < 2.5) & inner] = VELVET
     field[(X > 7.75) & (X < 8.0) & (Yv > 1.0) & (Yv < 2.5) & inner & (dz > 0.5)] = VELVET
     return field
@@ -239,8 +252,8 @@ def reserved_cells(s: Structure) -> set:
     for x in (REAR_AXLE - 1, REAR_AXLE, REAR_AXLE + 1, FRONT_AXLE - 1, FRONT_AXLE, FRONT_AXLE + 1):
         for z in (0, 4):
             cells.add((x, 0, z))           # tire space (the wheel well)
-    for p in ((3, 1, 1), (3, 1, 3)):
-        cells.add(p)                       # air above the horn note blocks
+    for p in ((3, 1, 1), (3, 1, 3), (10, 1, 1), (10, 1, 3)):
+        cells.add(p)                       # air above the horn note blocks; open footwells to the front engines
     return cells
 
 

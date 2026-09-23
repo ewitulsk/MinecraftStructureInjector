@@ -36,6 +36,8 @@ public final class LabSable {
             j.add("pos", LabBridge.GSON.toJsonTree(new double[]{num(p, "x") - o.getX(), num(p, "y") - o.getY(), num(p, "z") - o.getZ()}));
             double qx = num(q, "x"), qy = num(q, "y"), qz = num(q, "z"), qw = num(q, "w");
             j.add("orientation", LabBridge.GSON.toJsonTree(new double[]{qx, qy, qz, qw}));
+            Object rp = call(pose, "rotationPoint");
+            j.add("rotation_point", LabBridge.GSON.toJsonTree(new double[]{num(rp, "x"), num(rp, "y"), num(rp, "z")}));
             // Heading of the sub-level's local +X axis, in degrees about world +Y (0 = still facing +X).
             double fx = 1 - 2 * (qy * qy + qz * qz), fz = 2 * (qx * qz - qw * qy);
             j.addProperty("heading", Math.toDegrees(Math.atan2(-fz, fx)));
