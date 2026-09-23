@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PROFILE = Path(os.environ.get('APPDATA', '')) / 'ModrinthApp/profiles/1.21.1 Testbed'
 
 
-def sync_mods(directory, mode, profile):
+def sync_mods(directory, mode, profile, extra=()):
     """Make <directory>/mods mirror the profile's enabled jars (modded) or hold no third-party jars (unmodded).
 
     A game directory keeps one mode for its lifetime: a world saved with modded blocks must not reopen without them.
@@ -32,6 +32,11 @@ def sync_mods(directory, mode, profile):
         if not source.is_dir():
             raise RuntimeError('Mod profile not found: ' + str(source))
         wanted = {j.name: j for j in sorted(source.glob('*.jar')) if not j.name.lower().startswith('structurelab')}
+    for path in extra:
+        # Extra jars (e.g. compat mods under D:/MinecraftMods/CreateCompatMods/*/build/libs) join either mode.
+        for jar in ([path] if path.suffix == '.jar' else sorted(path.glob('*.jar'))):
+            if not jar.name.endswith(('-sources.jar', '-javadoc.jar')):
+                wanted[jar.name] = jar
     for existing in mods.glob('*.jar'):
         if existing.name not in wanted:
             existing.unlink()
@@ -60,6 +65,8 @@ def main():
                         help='modded copies every enabled jar from --profile into the isolated mods folder')
     parser.add_argument('--profile', type=Path, default=DEFAULT_PROFILE, help='Launcher profile whose mods/ a modded lab mirrors')
     parser.add_argument('--memory', help='Java heap, e.g. 6G (default 3G unmodded, 8G modded)')
+    parser.add_argument('--extra-mods', type=Path, action='append', default=[],
+                        help='Additional mod jar or folder of jars to load (repeatable), e.g. a compat mod build/libs')
     args = parser.parse_args()
     directory = (args.directory or ROOT / 'artifacts' / ('hidden-' + args.mods + '-' + time.strftime('%Y%m%d-%H%M%S'))).resolve()
     connection_file = directory / 'structurelab/connection.json'
@@ -85,7 +92,7 @@ def main():
                     '-PlabHidden=true', '-PlabScenario=' + args.scenario,
                     '-PlabRunDirectory=' + str(directory)], cwd=ROOT, env=env, check=True)
     spec = json.loads((directory / 'launch.json').read_text())
-    mods = sync_mods(directory, args.mods, args.profile.resolve())
+    mods = sync_mods(directory, args.mods, args.profile.resolve(), [p.resolve() for p in args.extra_mods])
     memory = args.memory or ('8G' if args.mods == 'modded' else '3G')
     spec['command'] = ['-Xmx' + memory if a.startswith('-Xmx') else a for a in spec['command']]
     if args.jar:

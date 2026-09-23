@@ -57,6 +57,9 @@ def analyze(path: str | Path, profile: str | Path | None = None) -> dict:
             unknown.append(rid)
             continue
         reasons[owner].add(rid)
+    # The file format itself can need a mod: Toolgun blueprints are only readable by the Toolgun.
+    if Path(path).suffix == ".excraft":
+        reasons["create_aeronautics_toolgun"].add("format:.excraft")
     required = set(reasons)
     stack = list(required)
     while stack:
