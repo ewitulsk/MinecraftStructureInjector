@@ -76,6 +76,19 @@ public final class LabSim {
         return out;
     }
 
+    /** Every usage line of an allowlisted command root, from the live Brigadier tree. */
+    public static JsonObject usage(String root) {
+        LabSession.requireLab();
+        if (!COMMAND_ROOTS.contains(root)) throw new IllegalArgumentException("Command root '" + root + "' is not allowlisted");
+        var dispatcher = LabSession.server.getCommands().getDispatcher();
+        var node = dispatcher.getRoot().getChild(root);
+        if (node == null) throw new IllegalArgumentException("No command /" + root + " is registered");
+        var source = LabSession.server.createCommandSourceStack().withPermission(4);
+        JsonArray lines = new JsonArray();
+        for (String line : dispatcher.getAllUsage(node, source, false)) lines.add(root + " " + line);
+        JsonObject out = new JsonObject(); out.add("usage", lines); return out;
+    }
+
     /** Entities intersecting a box relative to the lab origin (default: the placed bounds, grown by a margin). */
     public static JsonObject entities(JsonObject request) {
         LabSession.requireLab();
@@ -105,13 +118,14 @@ public final class LabSim {
     }
 
     /** Block entity NBT at relative positions, as SNBT; the authoritative check that mod data loaded as authored. */
-    public static JsonObject blockEntities(JsonArray positions) {
+    public static JsonObject blockEntities(JsonArray positions, boolean absolute) {
         LabSession.requireLab();
         if (positions.size() > 256) throw new IllegalArgumentException("At most 256 positions");
         var level = LabSession.server.overworld(); JsonObject out = new JsonObject();
         for (JsonElement e : positions) {
             JsonArray p = e.getAsJsonArray();
-            BlockPos pos = LabSession.ORIGIN.offset(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+            BlockPos pos = new BlockPos(p.get(0).getAsInt(), p.get(1).getAsInt(), p.get(2).getAsInt());
+            if (!absolute) pos = LabSession.ORIGIN.offset(pos);
             var be = level.getBlockEntity(pos);
             out.addProperty(p.toString(), be == null ? null : be.saveWithFullMetadata(level.registryAccess()).toString());
         }
@@ -121,7 +135,7 @@ public final class LabSim {
     static double[] vec(JsonArray a) {
         if (a == null || a.size() != 3) throw new IllegalArgumentException("Expected [x,y,z]");
         double[] v = new double[3];
-        for (int i = 0; i < 3; i++) { v[i] = a.get(i).getAsDouble(); if (!Double.isFinite(v[i]) || Math.abs(v[i]) > 4096) throw new IllegalArgumentException("Coordinates out of range"); }
+        for (int i = 0; i < 3; i++) { v[i] = a.get(i).getAsDouble(); if (!Double.isFinite(v[i]) || Math.abs(v[i]) > 30_000_000) throw new IllegalArgumentException("Coordinates out of range"); }
         return v;
     }
 }

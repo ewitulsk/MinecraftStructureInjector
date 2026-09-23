@@ -169,9 +169,10 @@ public final class LabSession {
         double eye=view.has("eye_height")?view.get("eye_height").getAsDouble():1.62;
         player.teleportTo(server.overworld(),ORIGIN.getX()+p.get(0).getAsDouble(),ORIGIN.getY()+p.get(1).getAsDouble()+eye-player.getEyeHeight(),ORIGIN.getZ()+p.get(2).getAsDouble(),Set.of(),view.get("yaw").getAsFloat(),view.get("pitch").getAsFloat());
     }
-    public static JsonObject inspect(JsonArray positions) {
+    public static JsonObject inspect(JsonArray positions, boolean absolute) {
         requireLab(); JsonObject out=new JsonObject();
-        for(JsonElement e:positions) {JsonArray p=e.getAsJsonArray(); BlockPos b=ORIGIN.offset(p.get(0).getAsInt(),p.get(1).getAsInt(),p.get(2).getAsInt()); out.addProperty(p.toString(),server.overworld().getBlockState(b).toString());}
+        if(positions.size()>4096)throw new IllegalArgumentException("At most 4096 positions");
+        for(JsonElement e:positions) {JsonArray p=e.getAsJsonArray(); BlockPos b=new BlockPos(p.get(0).getAsInt(),p.get(1).getAsInt(),p.get(2).getAsInt()); if(!absolute)b=ORIGIN.offset(b); out.addProperty(p.toString(),server.overworld().getBlockState(b).toString());}
         return out;
     }
     /** Static native collision checks; this does not claim to simulate player movement. */

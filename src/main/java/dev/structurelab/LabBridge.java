@@ -90,7 +90,7 @@ public final class LabBridge {
             }
             case "status": {JsonObject result=LabSession.status();var screen=Minecraft.getInstance().screen;result.addProperty("screen",screen==null?null:screen.getClass().getName());result.addProperty("mods",net.neoforged.fml.ModList.get().size());if(job!=null)result.add("job",job.json());result.add("camera",LiveCamera.state());return result;}
             case "blocks": return onServer(()->LabSession.blocks(request.has("query")?request.get("query").getAsString():""));
-            case "inspect": return onServer(()->LabSession.inspect(request.getAsJsonArray("positions")));
+            case "inspect": return onServer(()->LabSession.inspect(request.getAsJsonArray("positions"),request.has("absolute")&&request.get("absolute").getAsBoolean()));
             case "clearance": return onServer(()->LabSession.clearance(request.getAsJsonArray("positions")));
             case "reachability": {
                 if(job!=null&&!ready(job))throw new IllegalStateException("Finish placement before analysing reachability");
@@ -112,8 +112,14 @@ public final class LabBridge {
                 if(job!=null&&!ready(job))throw new IllegalStateException("Finish placement before running commands");
                 return onServer(()->LabSim.command(request.get("command").getAsString()));
             }
+            case "player": return onServer(()->LabPlayer.setup(request));
+            case "reach": return onServer(()->LabPlayer.reach(request));
+            case "use": return LabPlayer.use(request);
+            case "key": return LabPlayer.key(request);
+            case "sublevels": return onServer(()->LabSable.list(request));
+            case "command_usage": return onServer(()->LabSim.usage(request.get("root").getAsString()));
             case "entities": return onServer(()->LabSim.entities(request));
-            case "block_entities": return onServer(()->LabSim.blockEntities(request.getAsJsonArray("positions")));
+            case "block_entities": return onServer(()->LabSim.blockEntities(request.getAsJsonArray("positions"),request.has("absolute")&&request.get("absolute").getAsBoolean()));
             case "camera": return LiveCamera.shoot(request);
             case "camera_state": return LiveCamera.state();
             case "camera_pick": return LiveCamera.pick(request);
