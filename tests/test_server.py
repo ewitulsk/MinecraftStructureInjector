@@ -1,4 +1,5 @@
 import io
+import math
 import json
 
 import pytest
@@ -121,3 +122,42 @@ def test_bridge_errors_surface(lab):
     handlers["camera"] = lambda body: {"error": "IllegalStateException: A job or camera request is active"}
     with pytest.raises(RuntimeError, match="job or camera request is active"):
         server.camera_set(yaw=0)
+
+
+def test_route_points_splits_falls_and_climbs():
+    path = [[10, 3.0, 10], [11, 3.0, 10], [12, 12.0, 10], [13, 12.0, 10], [14, 3.5, 10]]
+    points = server.route_points(path, max_gap=3.0)
+    assert points[0] == [10.5, 3.0, 10.5] and points[-1] == [14.5, 3.5, 10.5]
+    assert all(math.dist(a, b) <= 3.0 + 1e-9 for a, b in zip(points, points[1:]))
+    # Climbs rise in the lower column before stepping over; falls step off first, then descend.
+    climb = [p for p in points if p[1] not in (3.0, 12.0, 3.5)]
+    assert climb[0][0] == 11.5 and climb[-1][0] == 14.5
+
+
+def test_verify_route_walks_the_found_path(lab):
+    calls, handlers = lab
+    handlers["reachability"] = lambda body: {"targets": {"target": {"reached": True, "path": [[1, 3.0, 1], [2, 3.0, 1]]}}}
+    handlers["walk_route"] = lambda body: {"passed": True, "reached": 2, "total": 2, "jumps": 0, "climb_ticks": 0,
+                                           "method": "native", "trace": []}
+    result = server.verify_route([[1, 3, 1]], [2, 3, 1], bounds_min=[0, 0, 0], bounds_max=[5, 5, 5])
+    assert result["walked"] and result["points"] == 2
+    assert calls[0]["bounds"] == {"min": [0, 0, 0], "max": [5, 5, 5]} and calls[0]["targets"] == {"target": [2, 3, 1]}
+    assert calls[1] == {"op": "walk_route", "positions": [[1.5, 3.0, 1.5], [2.5, 3.0, 1.5]], "jump": True}
+    handlers["reachability"] = lambda body: {"targets": {"target": {"reached": False}}}
+    assert server.verify_route([[1, 3, 1]], [9, 3, 9]) == {"reachable": False, "walked": False}
+
+
+def test_analyze_reachability_renders_map(lab, tmp_path):
+    calls, handlers = lab
+    handlers["reachability"] = lambda body: {
+        "reachable": 3, "escapes": 1, "bounds": [[0, 0, 0], [4, 10, 4]], "bad_starts": [], "escape_samples": [],
+        "targets": {"top": {"reached": True}},
+        "cells": [[1, 3.0, 1], [2, 3.0, 1], [2, 6.0, 1], [6, 3.0, 1]]}
+    image, summary = server.analyze_reachability([[1, 3, 1]], targets={"top": [2, 6, 1]}, image_path=str(tmp_path / "r.png"))
+    assert calls[-1]["include_cells"] is True and "cells" not in summary
+    with PILImage.open(summary["image"]) as im:
+        assert im.size[0] > 0
+    [only] = server.analyze_reachability([[1, 3, 1]], jump=False)
+    assert calls[-1]["jump"] is False and calls[-1]["include_cells"] is False
+    with pytest.raises(ValueError):
+        server.analyze_reachability([[1, 3, 1]], bounds_min=[0, 0, 0])

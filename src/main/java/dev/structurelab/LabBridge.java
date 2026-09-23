@@ -92,10 +92,15 @@ public final class LabBridge {
             case "blocks": return onServer(()->LabSession.blocks(request.has("query")?request.get("query").getAsString():""));
             case "inspect": return onServer(()->LabSession.inspect(request.getAsJsonArray("positions")));
             case "clearance": return onServer(()->LabSession.clearance(request.getAsJsonArray("positions")));
+            case "reachability": {
+                if(job!=null&&!ready(job))throw new IllegalStateException("Finish placement before analysing reachability");
+                return onServer(()->LabReach.analyze(request));
+            }
             case "walk_route": {
                 if(job!=null&&!ready(job))throw new IllegalStateException("Finish placement before testing movement");
                 acquire("testing movement");
-                try{return onServer(()->LabSession.walkRoute(request.getAsJsonArray("positions")));}finally{release();}
+                boolean jump=request.has("jump")&&request.get("jump").getAsBoolean();
+                try{return onServer(()->LabSession.walkRoute(request.getAsJsonArray("positions"),jump));}finally{release();}
             }
             case "camera": return LiveCamera.shoot(request);
             case "camera_state": return LiveCamera.state();

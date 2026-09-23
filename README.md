@@ -4,6 +4,8 @@
 
 A NeoForge mod and local MCP server for generating NBT structures, placing each revision into a dedicated superflat world, and returning labeled screenshots rendered by Minecraft.
 
+The local 1.21.1 build also includes [Rust from MW2 (2009)](docs/RUST.md): the tower reachable by the centre ladder and the exhaust chute, ten key routes walked natively and a boundary with 0 escapes, in an [85-angle gallery](gallery/rust/index.html).
+
 The local 1.21.1 build includes [Classic Raid](docs/RAID.md), with [121 camera views](gallery/raid/index.html), four review passes and verified connecting walking routes.
 
 Browse the [build galleries](gallery/README.md), starting with the [Nebraska State Capitol](gallery/nebraska-capitol/README.md): three iterations, 16 final views, and an unmodded Minecraft check.
@@ -48,7 +50,9 @@ The mod exposes a local HTTP bridge; the external Python process exposes MCP ove
 | `list_captures` / `get_capture` | List labels and return individual MCP image content. |
 | `inspect_blocks` | Read authoritative placed block states. |
 | `inspect_player_clearance` | Check player-sized collision and floor support at relative feet positions. |
-| `test_walking_route` | Exercise native player movement without jumping in the hidden lab. |
+| `test_walking_route` | Exercise native player movement in the hidden lab: stepping, ladder climbing and, with `jump=true`, vanilla jumps. |
+| `analyze_reachability` | Flood-fill every standing position a player can reach using live collision; report boundary escapes with the path to each, check named targets and draw a top-down map. |
+| `verify_route` | Find the route to a target with `analyze_reachability`, then walk it with native movement. |
 | `export_structure` | Copy the clean NBT and package a vanilla 1.21.1 datapack ZIP. |
 
 Example calls, using absolute paths:
@@ -162,7 +166,7 @@ pack.mcmeta
 data/lab_export/structure/house.nbt
 ```
 
-Copy the ZIP into a target world's `datapacks` folder, run `/reload`, then:
+Copy the ZIP into a target world's `datapacks` folder — inside `saves/<world name>/`, not the instance- or profile-level `datapacks` folder, which the game does not read — run `/reload`, then:
 
 ```text
 /place template lab_export:house 0 -60 0
@@ -237,7 +241,17 @@ For the currently loaded Raid revision:
 .\.venv\Scripts\python.exe scripts/walk_routes.py artifacts/raid/new-review
 ```
 
-The script reads that folder's route definitions, tests each in both directions, and saves `native-walking.json`. Check every result and the printed passing count; the script does not currently exit nonzero merely because a route failed. The loaded structure must match the route file. Fix failed landings, blocked headroom or discontinuities in the generator, regenerate, recapture the affected views, and rerun movement checks. Run a full visual regression when changes affect broader geometry.
+The script reads that folder's route definitions (`route-repairs.json`: `[{from, to, points:[[x,y,z],...]}]`, offset by +0.5 in x/z), tests each in both directions, and saves `native-walking.json`. Check every result and the printed passing count; the script does not currently exit nonzero merely because a route failed. The loaded structure must match the route file. Fix failed landings, blocked headroom or discontinuities in the generator, regenerate, recapture the affected views, and rerun movement checks. Run a full visual regression when changes affect broader geometry.
+
+Route points must be at most **four metres apart in 3D**. A point counts as reached within 0.04 horizontally and 0.65 vertically, so aim each waypoint's y at the actual walking surface: carpet rides ~0.06 over the slab, and a stair tread's mid-height is ~0.75 above its block. The mover steps roughly 0.6 and never jumps, so closed doors (place them `open`), full-block curbs (use bottom slabs), and stray blocks left above stair treads all block passage.
+
+Construction order matters for walkable interiors — walls, then floors/carpet, then basement carving, then stairs, then doors, then fixtures:
+
+- Carve each stairwell from every tread's top upward. Walls crossing a run otherwise leave remnant blocks above low treads that stop the climb.
+- Place carpet **on** the slab (y = slab + 1), not in place of it — otherwise the landing sits a full step below the top tread and descending routes fail at the first step. Place carpet before partition walls so it cannot overwrite their bottom rows.
+- Carve basement rooms before placing basement stairs; a later room fill deletes treads.
+- Guard rails auto-fill cells beside floor openings, so a doorway in a stairwell's rail column gets fenced in from both sides. Keep door openings at least two cells from stair runs, or carve them after the rails.
+- Decorative trim passes (e.g. window jamb fills) can overwrite a door's upper half — place facade doors last on shared wall planes. Note that every footprint-edge cell is exterior wall, so a three-wide bay has a one-wide interior; doors in corner columns open into side walls.
 
 These checks establish selected collision and traversal behavior, not keyboard input, multiplayer combat balance, redstone behavior, or every possible route.
 

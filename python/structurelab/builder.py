@@ -44,6 +44,37 @@ class Structure:
         self.fill((start[0], end[1], start[2]), end, roof)
         return self
 
+    def remove_floating(self, min_keep: int = 40, ground_y: int = 0, ignore=("minecraft:air",)) -> int:
+        """Delete small clusters of blocks that neither reach the ground layer nor belong to a large structure.
+
+        Clusters use 26-connectivity, so diagonal lattices and bracing stay connected. Useful after converting a
+        scene to voxels, where fragments of props and trims otherwise hang in mid-air. Returns the number removed.
+        """
+        solid = {p for p, (name, _, _) in self.blocks.items() if name not in ignore}
+        seen: set = set()
+        removed = 0
+        for start in solid:
+            if start in seen:
+                continue
+            component, stack, grounded = [], [start], False
+            seen.add(start)
+            while stack:
+                x, y, z = p = stack.pop()
+                component.append(p)
+                grounded |= y <= ground_y
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        for dz in (-1, 0, 1):
+                            q = (x + dx, y + dy, z + dz)
+                            if q in solid and q not in seen:
+                                seen.add(q)
+                                stack.append(q)
+            if not grounded and len(component) < min_keep:
+                for p in component:
+                    del self.blocks[p]
+                removed += len(component)
+        return removed
+
     @staticmethod
     def look_at(position, target, eye_height=1.62):
         dx, dy, dz = (target[i] - position[i] for i in range(3))

@@ -1,0 +1,153 @@
+{
+  "placed_seconds": 1.8,
+  "revision": "c1f7dd81-f35a-4372-9ebc-5b6d93d5233c",
+  "reachable": 2637,
+  "escapes": 0,
+  "escape_samples": [],
+  "no_jump": {
+    "tower_top": true,
+    "ladder_base": true,
+    "chute_landing": true,
+    "deck_west": true,
+    "deck_east": true,
+    "fuel_platform": false,
+    "pipeline_west": true,
+    "pipeline_east": true,
+    "connecting_pipe": true,
+    "derrick_floor": true
+  },
+  "no_jump_escapes": 0,
+  "routes": {
+    "tower_top": {
+      "reachable": true,
+      "walked": true,
+      "points": 45,
+      "walk": {
+        "passed": true,
+        "reached": 45,
+        "total": 45,
+        "jumps": 3,
+        "climb_ticks": 14,
+        "method": "native_server_player_move_with_jumps"
+      }
+    },
+    "ladder_base": {
+      "reachable": true,
+      "walked": true,
+      "points": 38,
+      "walk": {
+        "passed": true,
+        "reached": 38,
+        "total": 38,
+        "jumps": 2,
+        "climb_ticks": 0,
+        "method": "native_server_player_move_with_jumps"
+      }
+    },
+    "chute_landing": {
+      "reachable": true,
+      "walked": true,
+      "points": 36,
+      "walk": {
+        "passed": true,
+        "reached": 36,
+        "total": 36,
+        "jumps": 3,
+        "climb_ticks": 0,
+        "method": "native_server_player_move_with_jumps"
+      }
+    },
+    "deck_west": {
+      "reachable": true,
+      "walked": true,
+      "points": 42,
+      "walk": {
+        "passed": true,
+        "reached": 42,
+        "total": 42,
+        "jumps": 3,
+        "climb_ticks": 0,
+        "method": "native_server_player_move_with_jumps"
+      }
+    },
+    "deck_east": {
+      "reachable": true,
+      "walked": true,
+      "points": 49,
+      "walk": {
+        "passed": true,
+        "reached": 49,
+        "total": 49,
+        "jumps": 3,
+        "climb_ticks": 0,
+        "method": "native_server_player_move_with_jumps"
+      }
+    },
+    "fuel_platform": {
+      "reachable": true,
+      "walked": true,
+      "points": 35,
+      "walk": {
+        "passed": true,
+        "reached": 35,
+        "total": 35,
+        "jumps": 2,
+        "climb_ticks": 0,
+        "method": "native_server_player_move_with_jumps"
+      }
+    },
+    "pipeline_west": {
+      "reachable": true,
+      "walked": true,
+      "points": 91,
+      "walk": {
+        "passed": true,
+        "reached": 91,
+        "total": 91,
+        "jumps": 3,
+        "climb_ticks": 0,
+        "method": "native_server_player_move_with_jumps"
+      }
+    },
+    "pipeline_east": {
+      "reachable": true,
+      "walked": true,
+      "points": 73,
+      "walk": {
+        "passed": true,
+        "reached": 73,
+        "total": 73,
+        "jumps": 2,
+        "climb_ticks": 0,
+        "method": "native_server_player_move_with_jumps"
+      }
+    },
+    "connecting_pipe": {
+      "reachable": true,
+      "walked": true,
+      "points": 57,
+      "walk": {
+        "passed": true,
+        "reached": 57,
+        "total": 57,
+        "jumps": 2,
+        "climb_ticks": 0,
+        "method": "native_server_player_move_with_jumps"
+      }
+    },
+    "derrick_floor": {
+      "reachable": true,
+      "walked": true,
+      "points": 91,
+      "walk": {
+        "passed": true,
+        "reached": 91,
+        "total": 91,
+        "jumps": 2,
+        "climb_ticks": 0,
+        "method": "native_server_player_move_with_jumps"
+      }
+    }
+  },
+  "seconds": 2.5
+}

@@ -50,3 +50,17 @@ def test_streamed_export_preserves_typed_block_entity_and_is_deterministic(tmp_p
     result=nbtlib.load(tmp_path/"one.nbt")
     assert result["blocks"][0]["nbt"]==entity
     assert list(result["blocks"][0]["pos"])==[79,39,79]
+
+
+def test_remove_floating_keeps_grounded_and_large_structures():
+    from structurelab.builder import Structure
+    s = Structure((20, 20, 20))
+    s.fill((0, 0, 0), (0, 5, 0), "stone")               # grounded column
+    s.set((1, 6, 1), "stone")                           # diagonal neighbour of the column: stays connected
+    s.set((10, 10, 10), "oak_fence")                    # lone floating speck
+    s.fill((5, 8, 5), (6, 9, 6), "stone")               # small floating cluster (8 blocks)
+    s.fill((12, 5, 12), (15, 9, 15), "stone")           # large floating structure (80 blocks)
+    s.set((3, 3, 3), "air")                             # explicit air is never a cluster
+    assert s.remove_floating(min_keep=40) == 9
+    assert (1, 6, 1) in s.blocks and (12, 5, 12) in s.blocks and (3, 3, 3) in s.blocks
+    assert (10, 10, 10) not in s.blocks and (5, 8, 5) not in s.blocks

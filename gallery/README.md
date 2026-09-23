@@ -12,6 +12,12 @@ Minecraft screenshots and visual review notes from builds created with Structure
 
 [Open the Raid gallery](raid/index.html) — four passes, 121 camera angles, and 56 passing native walking checks. [Build notes](raid/README.md).
 
+## Rust (MW2, 2009)
+
+[![Rust in Minecraft](rust/hero/aerial_se.jpg)](rust/README.md)
+
+[Open the Rust gallery](rust/index.html): 85 in-game angles, the tower reachable by the centre ladder and the exhaust chute, ten key routes walked natively, and a boundary sealed with 0 escapes. [Build notes](rust/README.md).
+
 ## Adding another build
 
 Create a folder at `gallery/<build-name>/` with a `README.md` describing the build and linking its screenshots. Keep that build's images and review notes inside its folder, and add a link and preview to this index. Use relative links so the gallery works on any branch.

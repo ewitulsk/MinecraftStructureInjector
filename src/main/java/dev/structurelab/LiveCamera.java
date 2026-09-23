@@ -200,9 +200,16 @@ public final class LiveCamera {
     /** Client-side block raycast from a world-space eye. Render thread only. */
     private static JsonObject ray(Vec3 eye,Vec3 direction){
         Minecraft mc=Minecraft.getInstance();
-        BlockHitResult hit=mc.level.clip(new ClipContext(eye,eye.add(direction.scale(512)),ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,mc.player));
+        Vec3 from=eye,end=eye.add(direction.scale(512));BlockHitResult hit;int skipped=0;
+        // Report what the image shows: step through blocks that do not render (barriers, structure voids).
+        while(true){
+            hit=mc.level.clip(new ClipContext(from,end,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,mc.player));
+            if(hit.getType()!=HitResult.Type.BLOCK||mc.level.getBlockState(hit.getBlockPos()).getRenderShape()!=net.minecraft.world.level.block.RenderShape.INVISIBLE||skipped>=64)break;
+            from=hit.getLocation().add(direction.scale(0.01));skipped++;
+        }
         JsonObject out=new JsonObject();
         boolean found=hit.getType()==HitResult.Type.BLOCK;out.addProperty("hit",found);
+        if(skipped>0)out.addProperty("invisible_skipped",skipped);
         if(!found)return out;
         BlockPos p=hit.getBlockPos().subtract(LabSession.ORIGIN);var state=mc.level.getBlockState(hit.getBlockPos());
         out.add("pos",LabBridge.GSON.toJsonTree(new int[]{p.getX(),p.getY(),p.getZ()}));

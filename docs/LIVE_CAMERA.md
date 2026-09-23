@@ -42,6 +42,8 @@ Every frame returns the image as MCP image content (1024 px wide by default, 256
  "file": ".../structurelab/live/frame-1.png", "width": 1024, "height": 576, "framebuffer": [1920, 1080]}
 ```
 
+The crosshair and `camera_pick` report what the image shows: they skip blocks that do not render, such as barrier walls and structure voids, and count them in `invisible_skipped`.
+
 Frames are written to a 64-slot ring in `<instance>/structurelab/live/`. Copy any frame you want to keep.
 
 ## Readiness and latency

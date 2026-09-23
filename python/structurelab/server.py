@@ -69,14 +69,128 @@ def inspect_player_clearance(positions: list[list[float]]) -> dict:
 
 
 @mcp.tool()
-def test_walking_route(positions: list[list[float]]) -> dict:
-    """Test a route using native server-player collision and stair movement, without jumping.
+def test_walking_route(positions: list[list[float]], jump: bool = False) -> dict:
+    """Test a route using native server-player collision, stair stepping and ladder climbing.
 
     Hidden lab only, after placement finishes ('placed' or 'complete'). Positions are relative feet coordinates,
-    at most four metres apart. Restores the player's position and mode afterwards.
+    at most four metres apart. On ladders/vines/scaffolding the walker holds jump while the next point is higher
+    (vanilla climbs 0.2 blocks/tick). With jump=true it also jumps (vanilla 0.42 impulse, ~1.25 blocks) when blocked
+    by a ledge below a higher point; the result counts jumps and climb ticks. Restores the player afterwards.
     This exercises native movement, not keyboard input or a full gameplay simulation.
     """
-    return rpc("walk_route", positions=positions)
+    return rpc("walk_route", positions=positions, jump=jump)
+
+
+@mcp.tool(structured_output=False)
+def analyze_reachability(starts: list[list[float]], bounds_min: list[int] | None = None,
+                         bounds_max: list[int] | None = None, targets: dict[str, list[float]] | None = None,
+                         jump: bool = True, max_drop: float | None = None, image_path: str | None = None) -> list:
+    """Flood-fill every standing position a player can reach from the start feet positions, using live collision.
+
+    Moves: walking with 0.6 step-up, jumping up to 1.25 (jump=true), falling to the next support (limit with
+    max_drop), and climbing ladders/vines/scaffolding. Positions outside the inclusive bounds (default: the placed
+    structure) are escapes: each sample includes the path from a start, so the leak can be found and sealed.
+    targets maps names to feet positions that must be reachable (e.g. {"tower_top": [30, 21, 30]}).
+    With image_path, also writes a top-down map: colour = highest reachable surface, red = escape, bounds outlined,
+    targets as green (reached) or red (unreached) squares. Does not simulate sprint-jumping across gaps.
+    """
+    request = {"starts": starts, "jump": jump, "include_cells": image_path is not None}
+    if (bounds_min is None) != (bounds_max is None):
+        raise ValueError("Give both bounds_min and bounds_max, or neither")
+    if bounds_min is not None:
+        request["bounds"] = {"min": bounds_min, "max": bounds_max}
+    if targets:
+        request["targets"] = targets
+    if max_drop is not None:
+        request["max_drop"] = max_drop
+    result = rpc("reachability", **request)
+    cells = result.pop("cells", None)
+    if image_path is None:
+        return [result]
+    out = Path(image_path).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    render_reachability(cells, result, targets or {}, out)
+    result["image"] = str(out)
+    return [Image(path=str(out)), result]
+
+
+def route_points(path: list[list[float]], max_gap: float = 3.0) -> list[list[float]]:
+    """Turn a reachability path of standing cells into walker feet points, splitting falls and climbs.
+
+    Cells are [x, feet, z]; points go to column centres. Vertical runs longer than max_gap get intermediate
+    points on the same column so each walker segment stays under its four-metre limit.
+    """
+    points: list[list[float]] = []
+    for x, h, z in path:
+        p = [x + 0.5, h, z + 0.5]
+        if points:
+            q = points[-1]
+            across, rise = math.dist((p[0], p[2]), (q[0], q[2])), p[1] - q[1]
+            steps = max(1, int(math.ceil(math.dist(p, q) / max_gap)))
+            while math.hypot(across, rise / steps) > max_gap:   # the hop that crosses columns must fit too
+                steps += 1
+            for i in range(1, steps):
+                t = i / steps
+                # Falls happen after stepping off: keep the upper height while moving, then descend in the column.
+                points.append([p[0], q[1] + (p[1] - q[1]) * t, p[2]] if p[1] < q[1] else
+                              [q[0], q[1] + (p[1] - q[1]) * t, q[2]])
+        points.append(p)
+    return points
+
+
+@mcp.tool()
+def verify_route(starts: list[list[float]], target: list[float], jump: bool = True,
+                 bounds_min: list[int] | None = None, bounds_max: list[int] | None = None) -> dict:
+    """Find a route to a target with analyze_reachability, then walk it with native movement.
+
+    Returns whether the target is reachable, the path, and the native walking result (hidden lab only). A pass means
+    the flood fill found a route and a real server player completed it, including ladder climbs and jumps.
+    """
+    request = {"starts": starts, "jump": jump, "targets": {"target": target}}
+    if bounds_min is not None and bounds_max is not None:
+        request["bounds"] = {"min": bounds_min, "max": bounds_max}
+    found = rpc("reachability", **request)["targets"]["target"]
+    if not found["reached"]:
+        return {"reachable": False, "walked": False}
+    points = route_points(found["path"])
+    walk = rpc("walk_route", positions=points, jump=jump)
+    return {"reachable": True, "walked": walk["passed"], "points": len(points), "path": found["path"],
+            "walk": {k: walk[k] for k in ("passed", "reached", "total", "jumps", "climb_ticks", "method")},
+            "stuck": None if walk["passed"] else walk["trace"][-1]}
+
+
+def render_reachability(cells, result, targets, out: Path):
+    (x0, y0, z0), (x1, y1, z1) = result["bounds"]
+    margin = 3
+    w, d = x1 - x0 + 1 + 2 * margin, z1 - z0 + 1 + 2 * margin
+    scale = max(2, min(10, 1000 // max(w, d)))
+    top: dict[tuple[int, int], float] = {}
+    for x, s, z in cells:
+        top[(x, z)] = max(top.get((x, z), -1e9), s)
+    lo, hi = (min(top.values()), max(top.values())) if top else (0, 1)
+    image = PILImage.new("RGB", (w * scale, d * scale), (24, 24, 28))
+    draw = ImageDraw.Draw(image)
+
+    def box(x, z, color, inset=0):
+        px, pz = (x - x0 + margin) * scale, (z - z0 + margin) * scale
+        draw.rectangle([px + inset, pz + inset, px + scale - 1 - inset, pz + scale - 1 - inset], fill=color)
+
+    for (x, z), s in top.items():
+        inside = x0 <= x <= x1 and z0 <= z <= z1 and y0 <= s <= y1 + 1
+        if not (0 <= x - x0 + margin < w and 0 <= z - z0 + margin < d):
+            continue
+        if not inside:
+            box(x, z, (230, 40, 40))
+            continue
+        t = (s - lo) / (hi - lo) if hi > lo else 0
+        box(x, z, (int(40 + 200 * t), int(90 + 120 * (1 - abs(2 * t - 1))), int(200 - 170 * t)))
+    draw.rectangle([margin * scale - 1, margin * scale - 1, (w - margin) * scale, (d - margin) * scale], outline=(255, 255, 255))
+    for name, (x, _, z) in targets.items():
+        reached = result["targets"].get(name, {}).get("reached")
+        box(int(math.floor(x)), int(math.floor(z)), (40, 230, 90) if reached else (255, 0, 0), inset=-scale // 2)
+    draw.text((4, 2), f"reachable {result['reachable']}  escapes {result['escapes']}  height {lo:.1f}-{hi:.1f}",
+              fill=(255, 255, 255))
+    image.save(out)
 
 
 @mcp.tool()

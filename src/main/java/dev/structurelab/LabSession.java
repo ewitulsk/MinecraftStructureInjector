@@ -163,7 +163,7 @@ public final class LabSession {
         return out;
     }
     /** Static native collision checks; this does not claim to simulate player movement. */
-    public static JsonObject walkRoute(JsonArray positions) {
+    public static JsonObject walkRoute(JsonArray positions, boolean allowJump) {
         requireLab();
         if(!Boolean.getBoolean("structurelab.hiddenClient"))throw new IllegalStateException("Movement tests require an isolated hidden client");
         if(positions.size()<2||positions.size()>512)throw new IllegalArgumentException("Route needs 2 to 512 points");
@@ -180,17 +180,26 @@ public final class LabSession {
         var saved=player.position();var velocity=player.getDeltaMovement();var mode=player.gameMode.getGameModeForPlayer();
         float yaw=player.getYRot(),pitch=player.getXRot(),fall=player.fallDistance;
         boolean physics=player.noPhysics,flying=player.getAbilities().flying,invulnerable=player.getAbilities().invulnerable;
-        JsonObject result=new JsonObject();JsonArray trace=new JsonArray();int reached=0;
+        JsonObject result=new JsonObject();JsonArray trace=new JsonArray();int reached=0,jumps=0,climbTicks=0;
         try {
             player.setGameMode(GameType.ADVENTURE);player.noPhysics=false;player.getAbilities().flying=false;player.getAbilities().invulnerable=true;
             var start=points.getFirst();player.setPos(start.x,start.y,start.z);player.setOnGround(true);
             for(int i=0;i<points.size();i++){
-                var target=points.get(i);int steps=0;
-                while(steps++<60){
+                var target=points.get(i);int steps=0;double vy=0;boolean airborne=false;
+                while(steps++<80){
                     double dx=target.x-player.getX(),dz=target.z-player.getZ(),length=Math.hypot(dx,dz);
-                    if(length<0.04&&Math.abs(target.y-player.getY())<0.65){reached++;break;}
-                    double scale=length>0?Math.min(0.12,length)/length:0;
-                    player.move(net.minecraft.world.entity.MoverType.SELF,new net.minecraft.world.phys.Vec3(dx*scale,-0.08,dz*scale));
+                    if(length<0.04&&Math.abs(target.y-player.getY())<0.65&&!airborne){reached++;break;}
+                    boolean climbing=player.onClimbable();
+                    double scale=length>0?Math.min(climbing?0.1:0.12,length)/length:0,dy;
+                    if(climbing){
+                        // Vanilla ladder physics: holding jump on a climbable rises 0.2/tick; descent is capped at 0.15/tick.
+                        airborne=false;dy=target.y>player.getY()+0.05?0.2:-0.08;if(dy>0)climbTicks++;
+                    }else if(airborne){vy=(vy-0.08)*0.98;dy=vy;}
+                    else if(allowJump&&player.horizontalCollision&&player.onGround()&&target.y>player.getY()+0.3){
+                        vy=0.42;dy=vy;airborne=true;jumps++; // vanilla jump impulse; gravity and drag as in LivingEntity.travel
+                    }else dy=-0.08;
+                    player.move(net.minecraft.world.entity.MoverType.SELF,new net.minecraft.world.phys.Vec3(dx*scale,dy,dz*scale));
+                    if(airborne&&(player.onGround()||player.verticalCollisionBelow))airborne=false;
                 }
                 JsonObject sample=new JsonObject();sample.addProperty("point",i);sample.addProperty("reached",reached==i+1);
                 sample.add("actual",LabBridge.GSON.toJsonTree(new double[]{player.getX(),player.getY()-ORIGIN.getY(),player.getZ()}));trace.add(sample);
@@ -200,7 +209,8 @@ public final class LabSession {
             player.setGameMode(mode);player.noPhysics=physics;player.getAbilities().flying=flying;player.getAbilities().invulnerable=invulnerable;
             player.teleportTo(saved.x,saved.y,saved.z);player.setYRot(yaw);player.setXRot(pitch);player.setDeltaMovement(velocity);player.fallDistance=fall;
         }
-        result.addProperty("method","native_server_player_move_no_jump");result.addProperty("passed",reached==points.size());
+        result.addProperty("method",allowJump?"native_server_player_move_with_jumps":"native_server_player_move_no_jump");result.addProperty("passed",reached==points.size());
+        result.addProperty("jumps",jumps);result.addProperty("climb_ticks",climbTicks);
         result.addProperty("reached",reached);result.addProperty("total",points.size());result.add("trace",trace);return result;
     }
     public static JsonObject clearance(JsonArray positions) {
