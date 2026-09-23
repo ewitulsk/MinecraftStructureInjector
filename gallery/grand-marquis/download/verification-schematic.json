@@ -1,16 +1,16 @@
 {
-  "body": "ce04e1dd-a796-4b30-8f69-9029e93a674a",
+  "body": "04578e2e-98e4-4ccf-adfd-54c952419ab5",
   "passed": 41,
   "total": 41,
   "steps": [
     {
       "step": "assembles into one Sable body",
       "pass": true,
-      "uuid": "ce04e1dd-a796-4b30-8f69-9029e93a674a",
+      "uuid": "04578e2e-98e4-4ccf-adfd-54c952419ab5",
       "pose": [
-        7.657339096069336,
-        2.2087669372558594,
-        2.48370623588562
+        7.5777788162231445,
+        2.2053451538085938,
+        2.481865167617798
       ]
     },
     {
@@ -22,9 +22,9 @@
       "step": "open door (8, 0, 0)",
       "pass": true,
       "aim": {
-        "distance": 1.4682097962919978,
-        "yaw": 4.294366,
-        "pitch": -27.369202,
+        "distance": 1.468921534496822,
+        "yaw": 4.627542,
+        "pitch": -27.37893,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481040,
@@ -40,9 +40,9 @@
       "step": "sit in seat (8, 1, 1)",
       "pass": true,
       "aim": {
-        "distance": 2.8246631547380177,
-        "yaw": 2.3942347,
-        "pitch": -16.903513,
+        "distance": 2.8250297197228234,
+        "yaw": 2.59873,
+        "pitch": -16.9039,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481040,
@@ -58,9 +58,9 @@
       "step": "typewriter in reach and clickable from the driver's seat",
       "pass": true,
       "aim": {
-        "distance": 1.2201353186610342,
-        "yaw": -0.19844316,
-        "pitch": 57.809887,
+        "distance": 1.2200877274160689,
+        "yaw": -0.19521366,
+        "pitch": 57.808434,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481040,
@@ -77,7 +77,7 @@
       "pass": true,
       "speed": 0.0,
       "dx": -0.0,
-      "heading_change": -0.0,
+      "heading_change": 0.0,
       "max_tilt": 0.1
     },
     {
@@ -88,18 +88,18 @@
       "step": "standing on the nose (row z=1)",
       "pass": true,
       "player": [
-        14.174779484515874,
-        3.001573462892118,
-        1.476335632299266
+        14.158738688072276,
+        3.0022858868629285,
+        1.4763015100384134
       ]
     },
     {
       "step": "open hood panel (13,2,1) from the nose",
       "pass": true,
       "aim": {
-        "distance": 1.6999532618886093,
-        "yaw": 89.86467,
-        "pitch": 58.021538,
+        "distance": 1.4149195553185414,
+        "yaw": 89.88112,
+        "pitch": 50.484932,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481045,
@@ -115,9 +115,9 @@
       "step": "open hood panel (12,2,1) from the nose",
       "pass": true,
       "aim": {
-        "distance": 2.3863494015358744,
-        "yaw": 89.86458,
-        "pitch": 37.225452,
+        "distance": 2.3864083828248743,
+        "yaw": 89.88108,
+        "pitch": 37.221165,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481044,
@@ -133,9 +133,9 @@
       "step": "open hood panel (11,2,1) from the nose",
       "pass": true,
       "aim": {
-        "distance": 3.2403383497663225,
-        "yaw": 89.864586,
-        "pitch": 26.48911,
+        "distance": 3.2404566853941383,
+        "yaw": 89.881065,
+        "pitch": 26.487211,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481043,
@@ -151,9 +151,9 @@
       "step": "fuel engine (13,1,1) from the nose",
       "pass": true,
       "aim": {
-        "distance": 1.8967724997227473,
-        "yaw": 105.81787,
-        "pitch": 67.441414,
+        "distance": 1.8966198512935002,
+        "yaw": 105.833755,
+        "pitch": 67.43872,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481045,
@@ -169,9 +169,9 @@
       "step": "fuel engine (11,1,1) from the nose",
       "pass": true,
       "aim": {
-        "distance": 3.567772815493781,
-        "yaw": 93.55657,
-        "pitch": 29.477034,
+        "distance": 3.567759837520433,
+        "yaw": 93.573006,
+        "pitch": 29.47642,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481043,
@@ -191,18 +191,18 @@
       "step": "standing on the nose (row z=3)",
       "pass": true,
       "player": [
-        14.180252384365232,
-        3.0020790044321615,
-        3.476326302965626
+        14.163497471650551,
+        3.002026660042212,
+        3.4762965827230192
       ]
     },
     {
       "step": "open hood panel (13,2,3) from the nose",
       "pass": true,
       "aim": {
-        "distance": 1.6999452108044224,
-        "yaw": 89.864815,
-        "pitch": 58.022064,
+        "distance": 1.6995828116795468,
+        "yaw": 89.881134,
+        "pitch": 58.013336,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481045,
@@ -218,9 +218,9 @@
       "step": "open hood panel (12,2,3) from the nose",
       "pass": true,
       "aim": {
-        "distance": 2.3863501596012378,
-        "yaw": 89.86474,
-        "pitch": 37.22549,
+        "distance": 2.3864353010875208,
+        "yaw": 89.88111,
+        "pitch": 37.227768,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481044,
@@ -236,9 +236,9 @@
       "step": "open hood panel (11,2,3) from the nose",
       "pass": true,
       "aim": {
-        "distance": 3.2403081497721837,
-        "yaw": 89.864716,
-        "pitch": 26.48942,
+        "distance": 3.240329113853487,
+        "yaw": 89.881134,
+        "pitch": 26.492796,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481043,
@@ -254,9 +254,9 @@
       "step": "fuel engine (13,1,3) from the nose",
       "pass": true,
       "aim": {
-        "distance": 1.8967727442300872,
-        "yaw": 73.91137,
-        "pitch": 67.44144,
+        "distance": 1.8967778351157871,
+        "yaw": 73.925125,
+        "pitch": 67.445206,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481045,
@@ -272,9 +272,9 @@
       "step": "fuel engine (11,1,3) from the nose",
       "pass": true,
       "aim": {
-        "distance": 3.5677577029953746,
-        "yaw": 86.17264,
-        "pitch": 29.477179,
+        "distance": 3.5677472821299965,
+        "yaw": 86.18891,
+        "pitch": 29.480732,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481043,
@@ -311,9 +311,9 @@
       "step": "sit in seat (8, 1, 1)",
       "pass": true,
       "aim": {
-        "distance": 2.824154920458103,
-        "yaw": 2.036094,
-        "pitch": -16.917885,
+        "distance": 2.824188970480661,
+        "yaw": 2.0542881,
+        "pitch": -16.919954,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481040,
@@ -328,40 +328,40 @@
     {
       "step": "W drives forward",
       "pass": true,
-      "speed": 3.78,
-      "dx": 17.43,
+      "speed": 3.84,
+      "dx": 17.61,
       "heading_change": 0.0,
       "max_tilt": 0.1
     },
     {
       "step": "W then A turns left",
       "pass": true,
-      "speed": 3.4,
-      "dx": 7.54,
-      "heading_change": 31.7,
+      "speed": 3.47,
+      "dx": 7.79,
+      "heading_change": 32.7,
       "max_tilt": 0.1
     },
     {
       "step": "W then D turns right",
       "pass": true,
-      "speed": 3.39,
-      "dx": 8.42,
-      "heading_change": -31.5,
+      "speed": 3.47,
+      "dx": 8.68,
+      "heading_change": -32.6,
       "max_tilt": 0.1
     },
     {
       "step": "S reverses",
       "pass": true,
-      "speed": 3.5,
-      "dx": -8.92,
+      "speed": 3.44,
+      "dx": -8.91,
       "heading_change": -0.0,
       "max_tilt": 0.1
     },
     {
       "step": "space brakes to a stop",
       "pass": true,
-      "speed": 0.03,
-      "dx": -0.04,
+      "speed": 0.02,
+      "dx": -0.03,
       "heading_change": 0.0,
       "max_tilt": 0.1
     },
@@ -396,9 +396,9 @@
       "step": "open trunk lid",
       "pass": true,
       "aim": {
-        "distance": 1.8579297619913748,
-        "yaw": -90.29938,
-        "pitch": -0.40305346,
+        "distance": 1.8578576804191385,
+        "yaw": -89.56483,
+        "pitch": -0.4063212,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481034,
@@ -414,9 +414,9 @@
       "step": "Physics Assembler visible and in reach",
       "pass": true,
       "aim": {
-        "distance": 2.2389443897013557,
-        "yaw": -90.299225,
-        "pitch": 33.860023,
+        "distance": 2.2388879671327055,
+        "yaw": -89.56468,
+        "pitch": 33.859146,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481034,
@@ -431,9 +431,9 @@
       "step": "open door (8, 0, 4)",
       "pass": true,
       "aim": {
-        "distance": 0.7885420326966703,
-        "yaw": 165.37541,
-        "pitch": -58.42969,
+        "distance": 0.7886461618094052,
+        "yaw": 166.10008,
+        "pitch": -58.432777,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481040,
@@ -449,9 +449,9 @@
       "step": "sit in seat (8, 1, 3)",
       "pass": true,
       "aim": {
-        "distance": 1.9814160788728126,
-        "yaw": 176.44519,
-        "pitch": -24.504795,
+        "distance": 1.98146621876279,
+        "yaw": 177.17722,
+        "pitch": -24.507631,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481040,
@@ -467,9 +467,9 @@
       "step": "open door (6, 0, 0)",
       "pass": true,
       "aim": {
-        "distance": 1.6543081236003432,
-        "yaw": -4.6050076,
-        "pitch": -37.998497,
+        "distance": 1.6543015816028328,
+        "yaw": -3.867206,
+        "pitch": -37.99857,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481038,
@@ -485,9 +485,9 @@
       "step": "sit in seat (6, 1, 1)",
       "pass": true,
       "aim": {
-        "distance": 2.823026245354759,
-        "yaw": -2.370234,
-        "pitch": -16.854969,
+        "distance": 2.823077116572349,
+        "yaw": -1.6348336,
+        "pitch": -16.852253,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481038,
@@ -503,16 +503,16 @@
       "step": "open door (6, 0, 4)",
       "pass": true,
       "aim": {
-        "distance": 0.785172208341678,
-        "yaw": -166.5455,
-        "pitch": -58.367424,
+        "distance": 0.44509908328603925,
+        "yaw": -165.70775,
+        "pitch": -22.247229,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481038,
-          129,
+          128,
           20481036
         ],
-        "hit_state": "Block{copycats:copycat_door}[ct=true,facing=north,half=upper,hinge=right,open=false,powered=false]",
+        "hit_state": "Block{copycats:copycat_door}[ct=true,facing=north,half=lower,hinge=right,open=false,powered=false]",
         "result": "SUCCESS",
         "on_target": true
       }
@@ -521,9 +521,9 @@
       "step": "sit in seat (6, 1, 3)",
       "pass": true,
       "aim": {
-        "distance": 1.9798164380467862,
-        "yaw": -177.1934,
-        "pitch": -24.421944,
+        "distance": 1.979793883115789,
+        "yaw": -176.46138,
+        "pitch": -24.4221,
         "hit_type": "BLOCK",
         "hit_pos": [
           20481038,

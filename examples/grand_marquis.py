@@ -234,8 +234,10 @@ def body_field() -> np.ndarray:
     # hood and trunk lids (at 2.5:1 the lids sit above standing eye height).
     bumper = (dz < 2.4) & (Yv > 0.125) & (Yv < 0.875) & (((X > 0.5) & (X < 1.0)) | ((X > 15.0) & (X < 15.5)))
     field[bumper] = CHROME
-    grille = shell & (X > 14.5) & (Yv > 1.0) & (Yv < 2.0) & (dz < 0.75)
-    field[grille] = CHROME
+    # Waterfall grille between the headlamps: chrome and black vertical bars on a half-block pitch (a copycat byte
+    # carries two materials across a cell).
+    grille = shell & (X > 14.5) & (Yv > 1.0) & (Yv < 2.0) & (dz < 1.5)
+    field[grille] = np.where(np.floor(Z * 2) % 2 == 0, CHROME, BLACK)[grille]
     field[shell & (X < 1.5) & (Yv > 1.0) & (Yv < 2.0)] = LENS
     # Interior-only velvet: dash top under the windshield, parcel shelf, rear seat back, front seat backrests.
     # (Kept to the inner cells z=1..3 so no lining ever shares a cell with the exterior skin.)
