@@ -109,19 +109,20 @@ def assemble(path: str, size: tuple[int, int, int], structure_min=(0, 0, 0)) -> 
     out = command("sable assemble area %d %d %d %d %d %d" % (o[0], o[1], o[2], o[0] + size[0] - 1, o[1] + size[1] - 1, o[2] + size[2] - 1))
     if not any("Assembled" in line for line in out):
         raise RuntimeError("Assembly failed: " + " ".join(out))
+    # Identify the assembly while frozen: an autonomous vehicle can drive outside the
+    # origin-selection box before the old two-second post-unfreeze lookup finishes.
+    listed = bodies()
+    centre = [size[0] / 2, size[1] / 2, size[2] / 2]
+    near = lambda b: all(abs(b["pos"][i] - centre[i]) < size[i] / 2 + 2 for i in range(3))
+    assembled = [b for b in listed if near(b)]
+    if len(assembled) != 1:
+        raise RuntimeError(f"Expected one body, found {len(assembled)} (disconnected blocks become separate bodies)")
+    b = assembled[0]
+    for stray in [item for item in listed if item["uuid"] != b["uuid"]]:
+        command(f"sable remove {stray['uuid']}")
     rpc("tick", action="unfreeze")
     command("sable paused false")
     time.sleep(2.0)
-    # Bodies saved by an earlier session can finish loading late; keep only the one sitting on the lab origin.
-    centre = [size[0] / 2, size[1] / 2, size[2] / 2]
-    near = lambda b: all(abs(b["pos"][i] - centre[i]) < size[i] / 2 + 2 for i in range(3))
-    listed = bodies()
-    for stray in [b for b in listed if not near(b)]:
-        command(f"sable remove {stray['uuid']}")
-    listed = [b for b in listed if near(b)]
-    if len(listed) != 1:
-        raise RuntimeError(f"Expected one body, found {len(listed)} (disconnected blocks become separate bodies)")
-    b = listed[0]
     origin = tuple(b["plot_min"][i] - structure_min[i] for i in range(3))
     return Body(b["uuid"], origin)
 
