@@ -20,7 +20,7 @@ public final class LabSim {
      * Command roots the bridge may run. Vanilla roots are limited to ones that cannot touch files or other worlds;
      * mod roots are the physics/vehicle tooling needed to assemble and spawn test vehicles.
      */
-    static final Set<String> COMMAND_ROOTS = Set.of("sable", "aerotoolgun", "simulated", "tick", "data", "execute", "summon", "kill", "tp", "teleport", "setblock", "fill", "clone", "give", "clear", "effect", "gamemode", "time", "gamerule", "ride", "item");
+    static final Set<String> COMMAND_ROOTS = Set.of("sable", "aerotoolgun", "simulated", "tick", "data", "execute", "summon", "kill", "tp", "teleport", "setblock", "fill", "clone", "give", "clear", "effect", "gamemode", "time", "gamerule", "ride", "item", "place");
 
     public static JsonObject tick(JsonObject request) {
         LabSession.requireLab();

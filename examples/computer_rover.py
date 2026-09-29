@@ -15,20 +15,27 @@ CLUTCH = (3, 1, 1)
 FREQUENCY = ("diamond", "emerald")
 PROGRAM = '''import shell
 import peripheral
-shell.sleep(2.0)
+import checkpoint
+state = checkpoint.load('rover', {'phase': 'stop', 'remaining': 12.0, 'cycles': 0})
+deadline = checkpoint.now() + state['remaining']
+def snapshot():
+    return {'phase': state['phase'], 'remaining': max(0.0, deadline - checkpoint.now()), 'cycles': state['cycles']}
+checkpoint.register('rover', snapshot)
 link = peripheral.find('redstone_link')
 while link is None:
-    shell.sleep(0.1)
+    checkpoint.sleep(0.02)
     link = peripheral.find('redstone_link')
 link.set_channel(0, 'minecraft:diamond', 'minecraft:emerald', 'tx')
 while True:
-    link.set_output(0, 15)
-    print('ROVER STOP')
-    shell.sleep(12.0)
-    link.set_output(0, 0)
-    print('ROVER DRIVE')
-    shell.sleep(4.0)
+    link.set_output(0, 15 if state['phase'] == 'stop' else 0)
+    print('ROVER ' + state['phase'].upper())
+    checkpoint.sleep(max(0.0, deadline - checkpoint.now()))
+    state['phase'] = 'drive' if state['phase'] == 'stop' else 'stop'
+    state['cycles'] += 1
+    deadline = checkpoint.now() + (12.0 if state['phase'] == 'stop' else 4.0)
+    checkpoint.save()
 '''
+
 
 
 def build():

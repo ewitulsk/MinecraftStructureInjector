@@ -1,49 +1,58 @@
-# Portable computer rover — local prototype
+# Portable computer rover
 
-The [implementation plan](../../EvansComputerMod/docs/portable-computer-plan.md) defines the release milestones and the boundary between a restarted controller and an exact execution snapshot.
+The local `feature/computer-vehicle-demo` branch demonstrates phases 2–4 of EvansComputerMod's portable images. Use the companion local ECM branch `feature/portable-computer-images` and its Wasmtime sidecar on Minecraft 1.21.1 / Create 6.0.10 / Aero 1.3.2 / Sable 2.0.5.
 
-`examples/computer_rover.py` authors a small four-wheel rover. Its terminal NBT contains `drive.py`, the writable disk image, a powered-on flag and `python drive.py` as its startup command. An external ECM link interface supplies the radio peripheral. The controller waits for that peripheral, transmits on diamond/emerald, stops for 12 seconds and drives for 4 seconds repeatedly. A Create link receiver controls the clutch. A 64-RPM creative motor supplies torque for this lab demonstration; a survival design needs a fuelled motor/engine.
+`examples/computer_rover.py` builds four wheels, a creative motor, a clutch, an ECM terminal and an external Create radio interface. The embedded `drive.py` stops for 12 seconds and drives for four seconds. Its checkpoint stores phase, remaining duration and transition count. No terminal interaction or host-file installation is needed after placement.
 
-The lab proves cold placement and Sable assembly with zero manual terminal interactions. Body motion is measured, not inferred from a powered block. Stop intervals include normal vehicle coasting before rest. The controller restarts its loop on cold boot; the timer phase is not checkpointed.
-
-## Local branches
-
-- EvansComputerMod: `feature/portable-computer-images`, based on `feature/peripheral-modules`.
-- MinecraftStructureInjector: `feature/computer-vehicle-demo`, based on `create-vehicles`.
-- Nothing is pushed. Existing unrelated untracked folders in StructureInjector are left alone.
-
-## Reproduce
-
-Build the locally modified ECM jar for 1.21.1. The lab uses the optional Wasmtime sidecar for Python performance; both jars belong only in the isolated lab's mods folder. Keep your normal launcher profile unchanged.
+Generate a new authored schematic:
 
 ```powershell
-# From D:\MinecraftMods\EvansComputerMod
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.11'
-.\gradlew.bat :1.21.1:jar --console=plain
-
-# From D:\MinecraftMods\MinecraftStructureInjector
-.\.venv\Scripts\python.exe scripts/launch_hidden.py --scenario lab --mods modded `
-  --profile artifacts/lab-modded --directory artifacts/computer-rover-lab `
-  --extra-mods D:/MinecraftMods/EvansComputerMod/versions/1.21.1/build/libs `
-  --extra-mods D:/MinecraftMods/EvansComputerMod/evanscomputermod-wasmtime/build-mc1.21.1/libs
-$env:STRUCTURELAB_CONNECTION = 'D:\MinecraftMods\MinecraftStructureInjector\artifacts\computer-rover-lab\structurelab\connection.json'
-.\.venv\Scripts\python.exe scripts/verify_computer_rover.py
+.\.venv\Scripts\python.exe examples/computer_rover.py --output artifacts/computer-rover/computer_rover.nbt
 ```
 
-The cached `artifacts/lab-modded` mod set is used because the earlier launcher-profile path is unavailable on this machine. A different installation can use its actual profile path. It must include Create, Aeronautics/Sable and the Offroad/Simulated vehicle blocks. The sidecar jar already exists locally; if missing, build `:evanscomputermod-wasmtime:jar -PmcVersion=1.21.1` in ECM.
+The `structurelab.computer.terminal` helper accepts embedded byte/string files, `powered`, `startup`, `boot_service` and `facing`. It authors a portable disk image without a fixed UUID. A normal first boot can use `startup='python drive.py'`; a captured running computer uses its kernel manifest automatically. Set `boot_service=True` only for a command that should start again when no saved jobs remain.
 
-## Verification and artifacts
+## Local demo outputs
 
-- `artifacts/computer-rover/computer_rover.nbt`: portable vanilla structure / Create schematic, including the computer program and glue.
-- `artifacts/computer-rover/computer_rover.zip`: datapack with `data/ecm_demo/structure/computer_rover.nbt`; place using `/place template ecm_demo:computer_rover ~ ~ ~`. Mod blocks still require their mods. Structure placement does not itself assemble a Sable body.
-- `artifacts/computer-rover/computer_rover.excraft`: generated Aeronautics Toolgun blueprint. Native blueprint printing remains a separate release acceptance test.
-- `artifacts/computer-rover/rover.png`: real in-game screenshot.
-- `motion.json`: body poses, radio outputs, clutch states and stop/drive measurements.
-- `portable-checks.json`: copied UUIDs fork into separate disks; an off computer stays off; an idle computer starts without running the program; an 83,200-byte binary survives placement. The restart check verifies identities and an independently edited disk file remain intact across server shutdown/startup.
-- Create's native safe-NBT filter retains disk/boot fields and the external interface's configuration. Dropped terminal UUID/binding are intentional; physics-assembler `IsPrimary` is runtime state. A survival schematicannon playthrough is still required before claiming full survival compatibility.
+These files are generated under `artifacts/computer-rover/`, which is intentionally ignored by Git:
 
-Targeted tests: `tests/test_computer.py` covers image authoring, power intent, path/size validation and the assembly helper's selection before physics starts. ECM's `PortableDiskImageTest` covers binary files, nested/empty directories, independent caches, deletions, malformed/truncated ZIPs, traversal and expansion limits.
+- `computer_rover.nbt`: authored schematic with the embedded controller and initial startup command.
+- `computer_rover_captured.nbt`: captured running controller and checkpoint; its authored startup command is blank.
+- `computer_rover.excraft`: captured Aero Toolgun blueprint, also with blank startup.
+- `rover-demo.png`: real rendered game screenshot of the printed rover.
+- `motion.json`, `toolgun.json`: radio state and measured body movement during drive/stop intervals.
+- `portable-checks.json`: independent copied disks, binary data, off/idle state and completed one-time commands after restart.
+- `checkpoints.json`, `checkpoint-failure.json`, `readiness.json`: cold checkpoint replay, rejected busy save hook and delayed replay while the required radio interface is missing.
+- `pipeline.json`: actual WASI piping and quoted output redirection after manifest replay, with saved working directory/environment and completed-job removal.
+- `cannon.json`, `native-create.json`, `transforms.json`: native survival materials, creative placement/contraption lifecycle and all 12 rotation/mirror combinations.
+- `physics.json`, `physics-restart.json`: native physics assembly/disassembly retains a hot instance; server restart retains the computer identity, one worker and controller checkpoint acknowledgements.
+- `binary-mismatch.json`: a previously captured kernel image is rejected visibly when its bundled kernel hash differs.
 
-The image format is v1 ZIP in an NBT byte array, capped at 4096 entries, 8 MiB expanded and 2 MiB ZIP. Base64 is only an internal Java/Python convenience. This avoids the 65,535-byte NBT string limit. No cached disk image is sent in terminal client update tags.
+The captured Toolgun test measured approximately 0.97–1.36 blocks per sampled drive second, with settled stop movement below 0.001 blocks per sample. The direct-assembly receipt independently demonstrates stronger drive intervals. The motor supplies power; computer radio output controls the clutch.
 
-Remaining production work includes automatic capture of existing shell jobs, application checkpoints, world-scoped storage and persisted identity claims, efficient snapshots, rotation/mirroring coverage and module material accounting for survival printing. Arbitrary Python/WASM stacks and external socket sessions are not frozen into this prototype.
+## Reproduce acceptance checks
+
+Launch an isolated hidden lab with both locally built ECM jars, then set `STRUCTURELAB_CONNECTION` to its `structurelab/connection.json`. The scripts mutate only the isolated lab world. Run them serially because they replace fixtures or physics bodies:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/verify_native_cannon.py
+.\.venv\Scripts\python.exe scripts/verify_native_create.py
+.\.venv\Scripts\python.exe scripts/verify_native_structures.py
+.\.venv\Scripts\python.exe scripts/verify_portable_computers.py
+# Restart the same lab, then:
+.\.venv\Scripts\python.exe scripts/verify_portable_computers.py --reload
+.\.venv\Scripts\python.exe scripts/verify_computer_checkpoints.py
+.\.venv\Scripts\python.exe scripts/verify_computer_pipeline.py
+.\.venv\Scripts\python.exe scripts/verify_checkpoint_failure.py
+.\.venv\Scripts\python.exe scripts/verify_computer_physics.py
+.\.venv\Scripts\python.exe scripts/verify_computer_rover.py
+.\.venv\Scripts\python.exe scripts/verify_computer_toolgun.py
+.\.venv\Scripts\python.exe scripts/verify_computer_readiness.py
+.\.venv\Scripts\python.exe scripts/verify_computer_restart.py
+# That script shuts down the lab; relaunch the same directory, then:
+.\.venv\Scripts\python.exe scripts/verify_computer_restart.py --reload
+```
+
+Build and use the same bundled WASM binaries throughout a restart test. Their hashes deliberately reject old running images if the installed binaries change. To update a test fixture after a binary change, recapture it from the new build.
+
+See `D:/MinecraftMods/EvansComputerMod/docs/portable-computers.md` for server policies, filesystem limits and the checkpoint API. Checkpoints restore application state at program entry; exact instruction/stack continuation is the excluded phase 5.

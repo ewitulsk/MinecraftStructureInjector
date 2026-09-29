@@ -19,7 +19,7 @@ def main():
     output = Path(__file__).resolve().parents[1] / "artifacts/computer-rover"
     # Deliberately poorly compressible, >64 KiB: NBT must use a byte array rather than TAG_String.
     binary = b"".join(hashlib.sha256(str(i).encode()).digest() for i in range(2600))
-    files = {"proof.py": "print('PORTABLE BOOT')\n", "etc/state.bin": binary}
+    files = {"proof.py": "import shell\ncount = int(shell.read_file('boot-count') or '0') + 1\nshell.write_file('boot-count', str(count))\nprint('PORTABLE BOOT')\n", "etc/state.bin": binary}
     s = Structure((12, 3, 3))
     points = [(1, 1, 1), (4, 1, 1), (7, 1, 1), (10, 1, 1)]
     for i, p in enumerate(points):
@@ -37,16 +37,20 @@ def main():
     while time.monotonic() < deadline:
         tags = [nbt.parse_nbt(t) for t in rpc("block_entities", positions=points).values()]
         screens = ["".join(chr(c) for c in base64.b64decode(str(t["framebuffer"])) if 32 <= c < 127) for t in tags]
-        if "PORTABLE BOOT" in screens[0] and "PORTABLE BOOT" in screens[1] and "Welcome to Terminal OS" in screens[3]:
+        if (args.reload or ("PORTABLE BOOT" in screens[0] and "PORTABLE BOOT" in screens[1])) and "Welcome to Terminal OS" in screens[3]:
             break
         time.sleep(0.2)
-    assert "PORTABLE BOOT" in screens[0] and "PORTABLE BOOT" in screens[1], "Copied computers did not boot"
+    if args.reload:
+        assert "PORTABLE BOOT" not in screens[0] and "PORTABLE BOOT" not in screens[1], "Completed command restarted"
+    else:
+        assert "PORTABLE BOOT" in screens[0] and "PORTABLE BOOT" in screens[1], "Copied computers did not boot"
     assert "Welcome to Terminal OS" in screens[3] and "PORTABLE BOOT" not in screens[3], "Idle computer ran a program"
     assert int(tags[2]["wasRunning"]) == 0 and "Welcome to Terminal OS" not in screens[2], "Off computer booted"
     ids = [tuple(int(v) for v in t["computerId"]) for t in tags]
     assert len(set(ids)) == 4 and (1, 2, 3, 4) not in ids, "Copied IDs were shared"
     import uuid
-    roots = [connection_path.parents[1] / "computer-data" / str(uuid.UUID(int=sum((v & 0xffffffff) << shift for v, shift in zip(identity, (96, 64, 32, 0))))) for identity in ids]
+    roots = [connection_path.parents[1] / "saves/structurelab/computer-data" / str(uuid.UUID(int=sum((v & 0xffffffff) << shift for v, shift in zip(identity, (96, 64, 32, 0))))) for identity in ids]
+    assert all((root / "boot-count").read_text() == "1" for root in roots[:2]), "Finite command ran more than once"
     for root in roots:
         assert (root / "etc/state.bin").read_bytes() == binary, "Binary disk data changed"
     if args.reload:

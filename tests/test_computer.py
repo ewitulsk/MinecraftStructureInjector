@@ -26,6 +26,10 @@ class ComputerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             disk_image({"large": bytes(8 * 1024 * 1024 + 1)})
 
+    def test_case_aliased_implicit_directories_are_rejected(self):
+        with self.assertRaises(ValueError):
+            disk_image({"Route/one": "a", "route/two": "b"})
+
     def test_off_and_idle_intent(self):
         s = Structure((3, 2, 2))
         terminal(s, (0, 0, 0), {"state": "saved"}, powered=False)
