@@ -1,0 +1,136 @@
+{
+  "block_entities": 186,
+  "lossy": 8,
+  "blocks": {
+    "bits_n_bobs:headlamp": {
+      "count": 4,
+      "lost_keys": [],
+      "policy": "full"
+    },
+    "copycats:copycat_byte": {
+      "count": 6,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "copycats:copycat_door": {
+      "count": 8,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "copycats:copycat_half_layer": {
+      "count": 16,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "copycats:copycat_layer": {
+      "count": 65,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "copycats:copycat_slab": {
+      "count": 18,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "copycats:copycat_slice": {
+      "count": 9,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "copycats:copycat_slope_layer": {
+      "count": 4,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "copycats:copycat_stairs": {
+      "count": 2,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "copycats:copycat_trapdoor": {
+      "count": 15,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "create:adjustable_chain_gearshift": {
+      "count": 3,
+      "lost_keys": [
+        "Signal"
+      ],
+      "policy": "partial",
+      "example": [
+        6,
+        0,
+        2
+      ]
+    },
+    "create:encased_chain_drive": {
+      "count": 6,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "create:gearbox": {
+      "count": 1,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "create:redstone_link": {
+      "count": 15,
+      "lost_keys": [],
+      "policy": "full"
+    },
+    "create:shaft": {
+      "count": 2,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "offroad:wheel_mount": {
+      "count": 4,
+      "lost_keys": [],
+      "policy": "full"
+    },
+    "simulated:directional_gearshift": {
+      "count": 1,
+      "lost_keys": [],
+      "policy": "partial"
+    },
+    "simulated:linked_typewriter": {
+      "count": 1,
+      "lost_keys": [],
+      "policy": "full"
+    },
+    "simulated:physics_assembler": {
+      "count": 1,
+      "lost_keys": [
+        "IsPrimary"
+      ],
+      "policy": "partial",
+      "example": [
+        2,
+        1,
+        2
+      ]
+    },
+    "simulated:steering_wheel": {
+      "count": 1,
+      "lost_keys": [],
+      "policy": "full"
+    },
+    "simulated:white_portable_engine": {
+      "count": 4,
+      "lost_keys": [
+        "BurnTime",
+        "EatingCake",
+        "GeneratedSpeed",
+        "Inventory",
+        "SuperHeated"
+      ],
+      "policy": "partial",
+      "example": [
+        11,
+        1,
+        1
+      ]
+    }
+  }
+}

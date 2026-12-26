@@ -88,9 +88,9 @@ public final class LabBridge {
                 if(!Boolean.getBoolean("structurelab.hiddenClient"))throw new IllegalStateException("Shutdown is available only in an isolated hidden client");
                 Minecraft.getInstance().execute(()->Minecraft.getInstance().stop());return new JsonObject();
             }
-            case "status": {JsonObject result=LabSession.status();if(job!=null)result.add("job",job.json());result.add("camera",LiveCamera.state());return result;}
+            case "status": {JsonObject result=LabSession.status();var screen=Minecraft.getInstance().screen;result.addProperty("screen",screen==null?null:screen.getClass().getName());result.addProperty("mods",net.neoforged.fml.ModList.get().size());if(job!=null)result.add("job",job.json());result.add("camera",LiveCamera.state());return result;}
             case "blocks": return onServer(()->LabSession.blocks(request.has("query")?request.get("query").getAsString():""));
-            case "inspect": return onServer(()->LabSession.inspect(request.getAsJsonArray("positions")));
+            case "inspect": return onServer(()->LabSession.inspect(request.getAsJsonArray("positions"),request.has("absolute")&&request.get("absolute").getAsBoolean()));
             case "clearance": return onServer(()->LabSession.clearance(request.getAsJsonArray("positions")));
             case "reachability": {
                 if(job!=null&&!ready(job))throw new IllegalStateException("Finish placement before analysing reachability");
@@ -102,6 +102,28 @@ public final class LabBridge {
                 boolean jump=request.has("jump")&&request.get("jump").getAsBoolean();
                 try{return onServer(()->LabSession.walkRoute(request.getAsJsonArray("positions"),jump));}finally{release();}
             }
+            case "tick": return onServer(()->LabSim.tick(request));
+            case "catalog": return onServer(()->LabCatalog.build(root.resolve("catalog")));
+            case "block_shapes": return onServer(()->LabCatalog.shapes(request.getAsJsonArray("blocks")));
+            case "fidelity": {
+                if(job!=null&&!ready(job))throw new IllegalStateException("Finish placement before checking schematic fidelity");
+                return onServer(LabCatalog::fidelity);
+            }
+            case "command": {
+                if(job!=null&&!ready(job))throw new IllegalStateException("Finish placement before running commands");
+                return onServer(()->LabSim.command(request.get("command").getAsString()));
+            }
+            case "player": return onServer(()->LabPlayer.setup(request));
+            case "reach": return onServer(()->LabPlayer.reach(request));
+            case "use": return LabPlayer.use(request);
+            case "aim": return LabPlayer.aim(request);
+            case "key": return LabPlayer.key(request);
+            case "sublevels": return onServer(()->LabSable.list(request));
+            case "command_usage": return onServer(()->LabSim.usage(request.get("root").getAsString()));
+            case "entities": return onServer(()->LabSim.entities(request));
+            case "computer_status": return onServer(() -> LabComputers.inspect(request));
+            case "create_test": return onServer(() -> LabCreate.test(request));
+            case "block_entities": return onServer(()->LabSim.blockEntities(request.getAsJsonArray("positions"),request.has("absolute")&&request.get("absolute").getAsBoolean()));
             case "camera": return LiveCamera.shoot(request);
             case "camera_state": return LiveCamera.state();
             case "camera_pick": return LiveCamera.pick(request);

@@ -46,6 +46,12 @@ public final class LabPlacement {
             local.put("size",d);local.put("palette",tag.getList("palette", Tag.TAG_COMPOUND));local.put("blocks",entry.getValue());local.put("entities",new ListTag());
             parts.add(new Part(new BlockPos(x,0,z),local));
         }
+        ListTag entities=tag.getList("entities", Tag.TAG_COMPOUND);
+        if(!entities.isEmpty()){
+            // Entities (glue, seats, frames) go last, after every block they hang on or cover exists.
+            CompoundTag local=new CompoundTag();local.put("size",dims.copy());local.put("palette",new ListTag());local.put("blocks",new ListTag());local.put("entities",entities.copy());
+            parts.add(new Part(BlockPos.ZERO,local));
+        }
         Files.writeString(LabSession.ledger,LabBridge.GSON.toJson(clear));LabSession.previousSize=clear;LabSession.resetPatches();
         active=new Work(job,size,clear,parts);job.state="clearing";job.processed=0;job.workTotal=((clear[0]+15)/16)*((clear[2]+15)/16)+parts.size();
         return active.done;
@@ -68,9 +74,14 @@ public final class LabPlacement {
                 }
                 w.clearing++;
             }else if(w.placing<w.parts.size()){
+                if(w.placing==0){
+                    // Clearing can drop items (copycats return their material); remove them before placing.
+                    int y0=LabSession.ORIGIN.getY();
+                    level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,new AABB(-1,y0-1,-1,w.clear[0]+1,y0+w.clear[1]+1,w.clear[2]+1),e->!(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
+                }
                 w.job.state="placing";Part part=w.parts.get(w.placing++);StructureTemplate template=new StructureTemplate();template.load(BuiltInRegistries.BLOCK.asLookup(),part.tag);
                 BlockPos origin=LabSession.ORIGIN.offset(part.offset);
-                if(!template.placeInWorld(level,origin,origin,new StructurePlaceSettings().setKnownShape(true).setIgnoreEntities(true),net.minecraft.util.RandomSource.create(0),FLAGS))throw new IllegalStateException("Chunk template failed");
+                if(!template.placeInWorld(level,origin,origin,new StructurePlaceSettings().setKnownShape(true).setIgnoreEntities(part.tag.getList("entities", Tag.TAG_COMPOUND).isEmpty()),net.minecraft.util.RandomSource.create(0),FLAGS))throw new IllegalStateException("Chunk template failed");
             }else{
                 LabSession.previousSize=w.size;Files.writeString(LabSession.ledger,LabBridge.GSON.toJson(w.size));active=null;w.done.complete(null);return;
             }

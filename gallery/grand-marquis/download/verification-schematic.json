@@ -1,0 +1,539 @@
+{
+  "body": "04578e2e-98e4-4ccf-adfd-54c952419ab5",
+  "passed": 41,
+  "total": 41,
+  "steps": [
+    {
+      "step": "assembles into one Sable body",
+      "pass": true,
+      "uuid": "04578e2e-98e4-4ccf-adfd-54c952419ab5",
+      "pose": [
+        7.5777788162231445,
+        2.2053451538085938,
+        2.481865167617798
+      ]
+    },
+    {
+      "step": "no blocks lost in assembly",
+      "pass": true,
+      "lost": {}
+    },
+    {
+      "step": "open door (8, 0, 0)",
+      "pass": true,
+      "aim": {
+        "distance": 1.468921534496822,
+        "yaw": 4.627542,
+        "pitch": -27.37893,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481040,
+          129,
+          20481032
+        ],
+        "hit_state": "Block{copycats:copycat_door}[ct=true,facing=south,half=upper,hinge=left,open=false,powered=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "sit in seat (8, 1, 1)",
+      "pass": true,
+      "aim": {
+        "distance": 2.8250297197228234,
+        "yaw": 2.59873,
+        "pitch": -16.9039,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481040,
+          129,
+          20481033
+        ],
+        "hit_state": "Block{create:red_seat}[waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "typewriter in reach and clickable from the driver's seat",
+      "pass": true,
+      "aim": {
+        "distance": 1.2200877274160689,
+        "yaw": -0.19521366,
+        "pitch": 57.808434,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481040,
+          129,
+          20481034
+        ],
+        "hit_state": "Block{simulated:linked_typewriter}[facing=west,powered=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "unfuelled car does not drive",
+      "pass": true,
+      "speed": 0.0,
+      "dx": -0.0,
+      "heading_change": 0.0,
+      "max_tilt": 0.1
+    },
+    {
+      "step": "dismount with sneak",
+      "pass": true
+    },
+    {
+      "step": "standing on the nose (row z=1)",
+      "pass": true,
+      "player": [
+        14.158738688072276,
+        3.0022858868629285,
+        1.4763015100384134
+      ]
+    },
+    {
+      "step": "open hood panel (13,2,1) from the nose",
+      "pass": true,
+      "aim": {
+        "distance": 1.4149195553185414,
+        "yaw": 89.88112,
+        "pitch": 50.484932,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481045,
+          130,
+          20481033
+        ],
+        "hit_state": "Block{copycats:copycat_trapdoor}[facing=north,half=bottom,open=false,powered=false,waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "open hood panel (12,2,1) from the nose",
+      "pass": true,
+      "aim": {
+        "distance": 2.3864083828248743,
+        "yaw": 89.88108,
+        "pitch": 37.221165,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481044,
+          130,
+          20481033
+        ],
+        "hit_state": "Block{copycats:copycat_trapdoor}[facing=north,half=bottom,open=false,powered=false,waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "open hood panel (11,2,1) from the nose",
+      "pass": true,
+      "aim": {
+        "distance": 3.2404566853941383,
+        "yaw": 89.881065,
+        "pitch": 26.487211,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481043,
+          130,
+          20481033
+        ],
+        "hit_state": "Block{copycats:copycat_trapdoor}[facing=north,half=bottom,open=false,powered=false,waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "fuel engine (13,1,1) from the nose",
+      "pass": true,
+      "aim": {
+        "distance": 1.8966198512935002,
+        "yaw": 105.833755,
+        "pitch": 67.43872,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481045,
+          129,
+          20481033
+        ],
+        "hit_state": "Block{simulated:white_portable_engine}[facing=west,lit=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "fuel engine (11,1,1) from the nose",
+      "pass": true,
+      "aim": {
+        "distance": 3.567759837520433,
+        "yaw": 93.573006,
+        "pitch": 29.47642,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481043,
+          129,
+          20481033
+        ],
+        "hit_state": "Block{simulated:white_portable_engine}[facing=east,lit=false]",
+        "result": "PASS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "hood row z=1 closed again",
+      "pass": true
+    },
+    {
+      "step": "standing on the nose (row z=3)",
+      "pass": true,
+      "player": [
+        14.163497471650551,
+        3.002026660042212,
+        3.4762965827230192
+      ]
+    },
+    {
+      "step": "open hood panel (13,2,3) from the nose",
+      "pass": true,
+      "aim": {
+        "distance": 1.6995828116795468,
+        "yaw": 89.881134,
+        "pitch": 58.013336,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481045,
+          130,
+          20481035
+        ],
+        "hit_state": "Block{copycats:copycat_trapdoor}[facing=south,half=bottom,open=false,powered=false,waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "open hood panel (12,2,3) from the nose",
+      "pass": true,
+      "aim": {
+        "distance": 2.3864353010875208,
+        "yaw": 89.88111,
+        "pitch": 37.227768,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481044,
+          130,
+          20481035
+        ],
+        "hit_state": "Block{copycats:copycat_trapdoor}[facing=south,half=bottom,open=false,powered=false,waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "open hood panel (11,2,3) from the nose",
+      "pass": true,
+      "aim": {
+        "distance": 3.240329113853487,
+        "yaw": 89.881134,
+        "pitch": 26.492796,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481043,
+          130,
+          20481035
+        ],
+        "hit_state": "Block{copycats:copycat_trapdoor}[facing=south,half=bottom,open=false,powered=false,waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "fuel engine (13,1,3) from the nose",
+      "pass": true,
+      "aim": {
+        "distance": 1.8967778351157871,
+        "yaw": 73.925125,
+        "pitch": 67.445206,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481045,
+          129,
+          20481035
+        ],
+        "hit_state": "Block{simulated:white_portable_engine}[facing=west,lit=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "fuel engine (11,1,3) from the nose",
+      "pass": true,
+      "aim": {
+        "distance": 3.5677472821299965,
+        "yaw": 86.18891,
+        "pitch": 29.480732,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481043,
+          129,
+          20481035
+        ],
+        "hit_state": "Block{simulated:white_portable_engine}[facing=east,lit=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "hood row z=3 closed again",
+      "pass": true
+    },
+    {
+      "step": "all four engines burning",
+      "pass": true,
+      "lit": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "step": "open door (8, 0, 0)",
+      "pass": true,
+      "aim": {
+        "already_open": true
+      }
+    },
+    {
+      "step": "sit in seat (8, 1, 1)",
+      "pass": true,
+      "aim": {
+        "distance": 2.824188970480661,
+        "yaw": 2.0542881,
+        "pitch": -16.919954,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481040,
+          129,
+          20481033
+        ],
+        "hit_state": "Block{create:red_seat}[waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "W drives forward",
+      "pass": true,
+      "speed": 3.84,
+      "dx": 17.61,
+      "heading_change": 0.0,
+      "max_tilt": 0.1
+    },
+    {
+      "step": "W then A turns left",
+      "pass": true,
+      "speed": 3.47,
+      "dx": 7.79,
+      "heading_change": 32.7,
+      "max_tilt": 0.1
+    },
+    {
+      "step": "W then D turns right",
+      "pass": true,
+      "speed": 3.47,
+      "dx": 8.68,
+      "heading_change": -32.6,
+      "max_tilt": 0.1
+    },
+    {
+      "step": "S reverses",
+      "pass": true,
+      "speed": 3.44,
+      "dx": -8.91,
+      "heading_change": -0.0,
+      "max_tilt": 0.1
+    },
+    {
+      "step": "space brakes to a stop",
+      "pass": true,
+      "speed": 0.02,
+      "dx": -0.03,
+      "heading_change": 0.0,
+      "max_tilt": 0.1
+    },
+    {
+      "step": "L switches the lamps on",
+      "pass": true,
+      "lamps": [
+        "Block{bits_n_bobs:headlamp}[facing=east,forced_on=false,power=15]",
+        "Block{bits_n_bobs:headlamp}[facing=east,forced_on=false,power=15]",
+        "Block{bits_n_bobs:headlamp}[facing=west,forced_on=false,power=15]",
+        "Block{bits_n_bobs:headlamp}[facing=west,forced_on=false,power=15]"
+      ]
+    },
+    {
+      "step": "L switches the lamps off",
+      "pass": true
+    },
+    {
+      "step": "H sounds the horn",
+      "pass": true,
+      "horn": [
+        "Block{minecraft:note_block}[instrument=harp,note=6,powered=true]",
+        "Block{minecraft:note_block}[instrument=harp,note=10,powered=true]"
+      ]
+    },
+    {
+      "step": "no blocks lost while driving",
+      "pass": true,
+      "lost": {}
+    },
+    {
+      "step": "open trunk lid",
+      "pass": true,
+      "aim": {
+        "distance": 1.8578576804191385,
+        "yaw": -89.56483,
+        "pitch": -0.4063212,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481034,
+          130,
+          20481034
+        ],
+        "hit_state": "Block{copycats:copycat_trapdoor}[facing=north,half=bottom,open=false,powered=false,waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "Physics Assembler visible and in reach",
+      "pass": true,
+      "aim": {
+        "distance": 2.2388879671327055,
+        "yaw": -89.56468,
+        "pitch": 33.859146,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481034,
+          129,
+          20481034
+        ],
+        "hit_state": "Block{simulated:physics_assembler}[face=floor,facing=east]",
+        "on_target": true
+      }
+    },
+    {
+      "step": "open door (8, 0, 4)",
+      "pass": true,
+      "aim": {
+        "distance": 0.7886461618094052,
+        "yaw": 166.10008,
+        "pitch": -58.432777,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481040,
+          129,
+          20481036
+        ],
+        "hit_state": "Block{copycats:copycat_door}[ct=true,facing=north,half=upper,hinge=right,open=false,powered=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "sit in seat (8, 1, 3)",
+      "pass": true,
+      "aim": {
+        "distance": 1.98146621876279,
+        "yaw": 177.17722,
+        "pitch": -24.507631,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481040,
+          129,
+          20481035
+        ],
+        "hit_state": "Block{create:red_seat}[waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "open door (6, 0, 0)",
+      "pass": true,
+      "aim": {
+        "distance": 1.6543015816028328,
+        "yaw": -3.867206,
+        "pitch": -37.99857,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481038,
+          129,
+          20481032
+        ],
+        "hit_state": "Block{copycats:copycat_door}[ct=true,facing=south,half=upper,hinge=left,open=false,powered=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "sit in seat (6, 1, 1)",
+      "pass": true,
+      "aim": {
+        "distance": 2.823077116572349,
+        "yaw": -1.6348336,
+        "pitch": -16.852253,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481038,
+          129,
+          20481033
+        ],
+        "hit_state": "Block{create:red_seat}[waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "open door (6, 0, 4)",
+      "pass": true,
+      "aim": {
+        "distance": 0.44509908328603925,
+        "yaw": -165.70775,
+        "pitch": -22.247229,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481038,
+          128,
+          20481036
+        ],
+        "hit_state": "Block{copycats:copycat_door}[ct=true,facing=north,half=lower,hinge=right,open=false,powered=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    },
+    {
+      "step": "sit in seat (6, 1, 3)",
+      "pass": true,
+      "aim": {
+        "distance": 1.979793883115789,
+        "yaw": -176.46138,
+        "pitch": -24.4221,
+        "hit_type": "BLOCK",
+        "hit_pos": [
+          20481038,
+          129,
+          20481035
+        ],
+        "hit_state": "Block{create:red_seat}[waterlogged=false]",
+        "result": "SUCCESS",
+        "on_target": true
+      }
+    }
+  ]
+}

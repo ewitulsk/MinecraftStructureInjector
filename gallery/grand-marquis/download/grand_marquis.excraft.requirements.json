@@ -1,0 +1,229 @@
+{
+  "file": "grand_marquis.excraft",
+  "profile": "1.21.1 Testbed (Modrinth)",
+  "direct_mods": [
+    "bits_n_bobs",
+    "copycats",
+    "create",
+    "create_aeronautics_toolgun",
+    "offroad",
+    "simulated"
+  ],
+  "all_mods": [
+    "azimuth",
+    "bits_n_bobs",
+    "copycats",
+    "create",
+    "create_aeronautics_toolgun",
+    "flywheel",
+    "offroad",
+    "ponder",
+    "sable",
+    "simulated",
+    "struts"
+  ],
+  "jars": [
+    {
+      "jar": "azimuth-1.4.9.jar",
+      "mods": [
+        {
+          "id": "azimuth",
+          "version": "1.4.9",
+          "name": "Azimuth",
+          "direct": false,
+          "uses": [],
+          "uses_count": 0
+        }
+      ],
+      "sha1": "ee5ccc234597699595ad5214ad085c0a14edd94f",
+      "project_id": "RpH8tmT1",
+      "version_id": "j7UkVY7e"
+    },
+    {
+      "jar": "bits_n_bobs-2.3.5.jar",
+      "mods": [
+        {
+          "id": "bits_n_bobs",
+          "version": "2.3.5",
+          "name": "Create Bits 'n' Bobs",
+          "direct": true,
+          "uses": [
+            "bits_n_bobs:headlamp"
+          ],
+          "uses_count": 1
+        }
+      ],
+      "sha1": "50119ba6849f2b165ab692ab312dbe4867444ac0",
+      "project_id": "T8bvmqVZ",
+      "version_id": "g9Lmjjc5"
+    },
+    {
+      "jar": "copycats-3.0.9+mc.1.21.1-neoforge.jar",
+      "mods": [
+        {
+          "id": "copycats",
+          "version": "3.0.9+mc.1.21.1-neoforge",
+          "name": "Create: Copycats+",
+          "direct": true,
+          "uses": [
+            "copycats:copycat",
+            "copycats:copycat_byte",
+            "copycats:copycat_door",
+            "copycats:copycat_half_layer",
+            "copycats:copycat_layer",
+            "copycats:copycat_slab",
+            "copycats:copycat_slice",
+            "copycats:copycat_slope_layer",
+            "copycats:copycat_stairs",
+            "copycats:copycat_trapdoor",
+            "copycats:multistate_copycat"
+          ],
+          "uses_count": 11
+        }
+      ],
+      "sha1": "74de17876c43f5f780bac478b9f9eb11e687b8d7",
+      "project_id": "UT2M39wf",
+      "version_id": "bPYeUWZx"
+    },
+    {
+      "jar": "create-1.21.1-6.0.10.jar",
+      "mods": [
+        {
+          "id": "create",
+          "version": "6.0.10",
+          "name": "Create",
+          "direct": true,
+          "uses": [
+            "create:adjustable_chain_gearshift",
+            "create:encased_chain_drive",
+            "create:gearbox",
+            "create:powered_toggle_latch",
+            "create:red_seat",
+            "create:redstone_link",
+            "create:shaft"
+          ],
+          "uses_count": 7
+        },
+        {
+          "id": "flywheel",
+          "version": "1.0.6",
+          "name": "Flywheel",
+          "direct": false,
+          "uses": [],
+          "uses_count": 0
+        },
+        {
+          "id": "ponder",
+          "version": "1.0.82+mc1.21.1",
+          "name": "Ponder",
+          "direct": false,
+          "uses": [],
+          "uses_count": 0
+        }
+      ],
+      "sha1": "0e97e49837bed766e6f28a4c95b04885d6acc353",
+      "project_id": "LNytGWDc",
+      "version_id": "UjX6dr61"
+    },
+    {
+      "jar": "create-aeronautics-bundled-1.21.1-1.3.2.jar",
+      "mods": [
+        {
+          "id": "offroad",
+          "version": "1.3.2",
+          "name": "Create Offroad",
+          "direct": true,
+          "uses": [
+            "offroad:tire",
+            "offroad:wheel_mount"
+          ],
+          "uses_count": 2
+        },
+        {
+          "id": "simulated",
+          "version": "1.3.2",
+          "name": "Create Simulated",
+          "direct": true,
+          "uses": [
+            "simulated:directional_gearshift",
+            "simulated:linked_typewriter",
+            "simulated:physics_assembler",
+            "simulated:portable_engine",
+            "simulated:steering_wheel",
+            "simulated:white_portable_engine"
+          ],
+          "uses_count": 6
+        }
+      ],
+      "sha1": "ddbe9cbc25e8f663218aa1e9fdfc4b99f0e11e4b",
+      "project_id": "oWaK0Q19",
+      "version_id": "44pLdPGg"
+    },
+    {
+      "jar": "create_aeronautics_toolgun-0.3.6.jar",
+      "mods": [
+        {
+          "id": "create_aeronautics_toolgun",
+          "version": "0.3.6",
+          "name": "Create Aeronautics: Toolgun",
+          "direct": true,
+          "uses": [
+            "format:.excraft"
+          ],
+          "uses_count": 1
+        }
+      ],
+      "sha1": "81103160768a52a5bc7fffb5fadc1c441883d5d5",
+      "project_id": "5fUBLqeW",
+      "version_id": "pcD0Yutw"
+    },
+    {
+      "jar": "sable-neoforge-1.21.1-2.0.5.jar",
+      "mods": [
+        {
+          "id": "sable",
+          "version": "2.0.5",
+          "name": "Sable",
+          "direct": false,
+          "uses": [],
+          "uses_count": 0
+        }
+      ],
+      "sha1": "05f666e973d32baaaf405acb9bbed6615b909971",
+      "project_id": "T9PomCSv",
+      "version_id": "U678xqle"
+    },
+    {
+      "jar": "struts-1.3.1.jar",
+      "mods": [
+        {
+          "id": "struts",
+          "version": "1.3.1",
+          "name": "Strut Your Stuff",
+          "direct": false,
+          "uses": [],
+          "uses_count": 0
+        }
+      ],
+      "sha1": "131663d29e0dd944e03299b35bda18aefacd1932",
+      "project_id": "sHO3MhQx",
+      "version_id": "BOTN7zzN"
+    }
+  ],
+  "platform": {
+    "neoforge": [
+      "[21.1,)",
+      "[21.1.200,)",
+      "[21.1.206,)",
+      "[21.1.219,)",
+      "[21.1.228,)",
+      "[21.1.66,)"
+    ],
+    "minecraft": [
+      "[1.21.1,1.21.2)",
+      "[1.21.1,1.22)",
+      "[1.21.1]"
+    ]
+  },
+  "unresolved": []
+}

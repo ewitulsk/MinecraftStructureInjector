@@ -22,6 +22,7 @@ public final class LabSession {
     public static final BlockPos ORIGIN = new BlockPos(0, -60, 0);
     public static final long MAX_VOLUME = 16_000_000L;
     public static final int MAX_BLOCKS = 1_000_000;
+    public static final int MAX_ENTITIES = 4096;
     static int[] previousSize;
     static Path ledger;
     /** Live edits applied with patch() since the last full placement; snapshot() folds them into structure.nbt. */
@@ -115,7 +116,18 @@ public final class LabSession {
             if (px<0 || py<0 || pz<0 || px>=x || py>=y || pz>=z) throw new IllegalArgumentException("Block outside bounds");
             if (!positions.add(BlockPos.asLong(px,py,pz))) throw new IllegalArgumentException("Duplicate block position");
         }
-        if (!tag.getList("entities", Tag.TAG_COMPOUND).isEmpty()) throw new IllegalArgumentException("Entity templates will be supported after milestone 1; block entities are supported");
+        ListTag entities=tag.getList("entities", Tag.TAG_COMPOUND);
+        if (entities.size()>MAX_ENTITIES) throw new IllegalArgumentException("At most "+MAX_ENTITIES+" entities");
+        for (Tag entry:entities) {
+            CompoundTag e=(CompoundTag)entry;
+            ListTag p=e.getList("pos", Tag.TAG_DOUBLE), bp=e.getList("blockPos", Tag.TAG_INT);
+            if (p.size()!=3 || bp.size()!=3) throw new IllegalArgumentException("Entity needs pos (3 doubles) and blockPos (3 ints)");
+            for (int i=0;i<3;i++) if (!Double.isFinite(p.getDouble(i)) || p.getDouble(i)<-1 || p.getDouble(i)>(i==0?x:i==1?y:z)+1) throw new IllegalArgumentException("Entity outside bounds");
+            String id=e.getCompound("nbt").getString("id");
+            ResourceLocation type=ResourceLocation.tryParse(id);
+            if (type==null || !BuiltInRegistries.ENTITY_TYPE.containsKey(type)) throw new IllegalArgumentException("Unknown entity type: "+id);
+            if (type.getPath().equals("player")) throw new IllegalArgumentException("Players cannot be templated");
+        }
         return tag;
     }
     public static JsonArray extractPads(CompoundTag tag) {
@@ -157,9 +169,10 @@ public final class LabSession {
         double eye=view.has("eye_height")?view.get("eye_height").getAsDouble():1.62;
         player.teleportTo(server.overworld(),ORIGIN.getX()+p.get(0).getAsDouble(),ORIGIN.getY()+p.get(1).getAsDouble()+eye-player.getEyeHeight(),ORIGIN.getZ()+p.get(2).getAsDouble(),Set.of(),view.get("yaw").getAsFloat(),view.get("pitch").getAsFloat());
     }
-    public static JsonObject inspect(JsonArray positions) {
+    public static JsonObject inspect(JsonArray positions, boolean absolute) {
         requireLab(); JsonObject out=new JsonObject();
-        for(JsonElement e:positions) {JsonArray p=e.getAsJsonArray(); BlockPos b=ORIGIN.offset(p.get(0).getAsInt(),p.get(1).getAsInt(),p.get(2).getAsInt()); out.addProperty(p.toString(),server.overworld().getBlockState(b).toString());}
+        if(positions.size()>4096)throw new IllegalArgumentException("At most 4096 positions");
+        for(JsonElement e:positions) {JsonArray p=e.getAsJsonArray(); BlockPos b=new BlockPos(p.get(0).getAsInt(),p.get(1).getAsInt(),p.get(2).getAsInt()); if(!absolute)b=ORIGIN.offset(b); out.addProperty(p.toString(),server.overworld().getBlockState(b).toString());}
         return out;
     }
     /** Static native collision checks; this does not claim to simulate player movement. */
@@ -339,7 +352,19 @@ public final class LabSession {
         }
         CompoundTag out = new CompoundTag(); ListTag size = new ListTag();
         for (int n : previousSize) size.add(IntTag.valueOf(n));
-        out.put("size", size); out.put("palette", palette); out.put("blocks", blocks); out.put("entities", new ListTag());
+        ListTag entities = new ListTag();
+        var box = new net.minecraft.world.phys.AABB(ORIGIN.getX(), ORIGIN.getY(), ORIGIN.getZ(), ORIGIN.getX() + previousSize[0], ORIGIN.getY() + previousSize[1], ORIGIN.getZ() + previousSize[2]);
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box, e -> !(e instanceof net.minecraft.world.entity.player.Player) && e.getType().canSerialize())) {
+            CompoundTag nbt = new CompoundTag();
+            if (!e.save(nbt)) continue;
+            nbt.remove("UUID");
+            CompoundTag info = new CompoundTag(); ListTag p = new ListTag(), bp = new ListTag();
+            p.add(DoubleTag.valueOf(e.getX() - ORIGIN.getX())); p.add(DoubleTag.valueOf(e.getY() - ORIGIN.getY())); p.add(DoubleTag.valueOf(e.getZ() - ORIGIN.getZ()));
+            BlockPos at = e.blockPosition().subtract(ORIGIN);
+            bp.add(IntTag.valueOf(at.getX())); bp.add(IntTag.valueOf(at.getY())); bp.add(IntTag.valueOf(at.getZ()));
+            info.put("pos", p); info.put("blockPos", bp); info.put("nbt", nbt); entities.add(info);
+        }
+        out.put("size", size); out.put("palette", palette); out.put("blocks", blocks); out.put("entities", entities);
         out.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
         return out;
     }

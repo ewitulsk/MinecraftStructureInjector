@@ -18,6 +18,12 @@ Minecraft screenshots and visual review notes from builds created with Structure
 
 [Open the Rust gallery](rust/index.html): 85 in-game angles, the tower reachable by the centre ladder and the exhaust chute, ten key routes walked natively, and a boundary sealed with 0 escapes. [Build notes](rust/README.md).
 
+## 1989 Mercury Grand Marquis (Create Aeronautics / Sable)
+
+[![Grand Marquis in Minecraft](grand-marquis/front-three-quarter.png)](grand-marquis/README.md)
+
+[Open the Grand Marquis gallery](grand-marquis/README.md): a drivable physics car in Copycats+, four portable engines, typewriter controls, lights and horn, with a 41-step survival playthrough passing for both the Create schematic and the Toolgun blueprint.
+
 ## Adding another build
 
 Create a folder at `gallery/<build-name>/` with a `README.md` describing the build and linking its screenshots. Keep that build's images and review notes inside its folder, and add a link and preview to this index. Use relative links so the gallery works on any branch.

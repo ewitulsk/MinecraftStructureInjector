@@ -350,6 +350,129 @@ def snapshot_structure() -> dict:
     return rpc("snapshot")
 
 
+@mcp.tool()
+def sim_tick(action: str = "status", ticks: int = 1) -> dict:
+    """Control simulation. The lab starts frozen (no block entity, entity or physics ticking).
+
+    action: 'unfreeze' runs the game normally (Create kinetics, Sable physics, seats), 'freeze' stops it again,
+    'step' advances a frozen game by `ticks` (1-12000), 'status' reports the state and game time.
+    """
+    return rpc("tick", action=action, ticks=ticks)
+
+
+@mcp.tool()
+def run_command(command: str) -> dict:
+    """Run one allowlisted command (op level 4, positioned at the lab origin) and return its chat output.
+
+    Roots include sable, aerotoolgun, simulated, tick, data, execute, summon, kill, tp, setblock, fill, clone,
+    give, clear, effect, gamemode, time, gamerule, ride and item. Coordinates are absolute world coordinates; the
+    lab origin is (0,-60,0). Examples: 'sable sub_level assemble area 0 -60 0 12 -54 5', 'sable info'.
+    """
+    return rpc("command", command=command)
+
+
+@mcp.tool()
+def list_entities(min: list[float] | None = None, max: list[float] | None = None, nbt: bool = False) -> dict:
+    """List entities in a box relative to the origin (default: placed bounds plus 16). Optionally include SNBT."""
+    args = {"nbt": nbt}
+    if min is not None:
+        args.update(min=min, max=max)
+    return rpc("entities", **args)
+
+
+@mcp.tool()
+def inspect_block_entities(positions: list[list[int]]) -> dict:
+    """Return full block-entity SNBT at up to 256 relative positions, to confirm mod data loaded as authored."""
+    return rpc("block_entities", positions=positions)
+
+
+@mcp.tool()
+def schematic_fidelity() -> dict:
+    """Run Create's schematic-print filter over every placed block entity.
+
+    Reports, per block, which NBT keys a schematicannon (or creative schematic placement) would drop. Kinetic
+    network state is excluded. Blocks whose configuration is lost need a compat mod (see docs/CREATE.md).
+    """
+    return rpc("fidelity")
+
+
+@mcp.tool()
+def build_catalog() -> dict:
+    """Dump the live mod set's blocks, states, tags, tooltips, block-entity schematic policy, items, entities and
+    data-driven physics properties to a JSON file keyed by the mod-set hash. Rebuild whenever mods change."""
+    return rpc("catalog")
+
+
+@mcp.tool()
+def catalog_search(query: str, namespace: str = "", limit: int = 40, catalog_path: str = "") -> dict:
+    """Search the newest catalog for blocks whose id, name, tooltip or tags contain `query` (case-insensitive)."""
+    from . import catalog
+    return catalog.search(query, namespace=namespace, limit=limit, path=catalog_path or None)
+
+
+@mcp.tool()
+def block_shapes(blocks: list[str]) -> dict:
+    """Exact outline boxes (block-local, 0..1) of every non-waterlogged state of each block, from the live game."""
+    return rpc("block_shapes", blocks=blocks)
+
+
+@mcp.tool()
+def list_sublevels(radius: float = 4096) -> dict:
+    """List Sable physics bodies near the lab: uuid, pose position relative to the origin, orientation quaternion,
+    heading of the body's local +X in degrees, tilt from upright, and the plot block bounds (absolute). Blocks of a
+    body are read with inspect_blocks / inspect_block_entities at plot coordinates with absolute=true."""
+    return rpc("sublevels", radius=radius)
+
+
+@mcp.tool()
+def player_setup(mode: str | None = None, pos: list[float] | None = None, yaw: float | None = None,
+                 pitch: float | None = None, item: str | None = None, count: int = 1, dismount: bool = False) -> dict:
+    """Configure the hidden client's player like a survival user: game mode, feet position relative to the origin,
+    view angles and main-hand item ('' empties the hand). Returns pose, mode, held item, vehicle and reach."""
+    args = {k: v for k, v in dict(mode=mode, pos=pos, yaw=yaw, pitch=pitch, item=item).items() if v is not None}
+    if item:
+        args["count"] = count
+    if dismount:
+        args["dismount"] = True
+    return rpc("player", **args)
+
+
+@mcp.tool()
+def player_use(pos: list[int], face: str = "up", hit: list[float] | None = None, sneak: bool = False,
+               absolute: bool = False) -> dict:
+    """Right-click a block face as the client player (the path mods like seats and the linked typewriter handle).
+    pos/hit are relative to the origin unless absolute=true (world or Sable plot coordinates)."""
+    args = dict(pos=pos, face=face, sneak=sneak, absolute=absolute)
+    if hit is not None:
+        args["hit"] = hit
+    return rpc("use", **args)
+
+
+@mcp.tool()
+def player_keys(action: str, keys: list[int]) -> dict:
+    """Press, release or tap GLFW key codes through Minecraft's keyboard handler (W=87 A=65 S=83 D=68 space=32)."""
+    return rpc("key", action=action, keys=keys)
+
+
+@mcp.tool()
+def check_reach(pos: list[int], hit: list[float] | None = None, absolute: bool = False) -> dict:
+    """Survival reach from the player's current eye: distance to the block's nearest point (or `hit`), against the
+    4.5-block interaction range, and whether the eye ray reaches it first (line of sight)."""
+    args = dict(pos=pos, absolute=absolute)
+    if hit is not None:
+        args["hit"] = hit
+    return rpc("reach", **args)
+
+
+@mcp.tool()
+def mod_requirements(path: str) -> dict:
+    """Compute the minimum mod set for an .nbt or .excraft file: every mod whose blocks, block entities, entities
+    or items (including items inside NBT, such as tires, frequencies and copycat materials) it uses, closed over
+    required dependencies, with jar names and Modrinth ids when known."""
+    from . import requirements
+    return requirements.analyze(path)
+
+
 def _camera_request(**args) -> dict:
     return rpc("camera", **{k: v for k, v in args.items() if v is not None})
 

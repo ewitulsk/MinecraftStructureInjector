@@ -17,6 +17,8 @@ import java.util.HashSet;
 public final class HiddenClientScenario {
     private static int ticks, readyTicks;
     private static int disconnectedTicks;
+    private static String lastScreen="";
+    private static int foreignScreenTicks;
     private static boolean finished, worldStarted, reportedReady;
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         if (!Boolean.getBoolean("structurelab.hiddenClient") || finished) return;
@@ -24,10 +26,22 @@ public final class HiddenClientScenario {
         disconnectedTicks=minecraft.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen?disconnectedTicks+1:0;
         if(disconnectedTicks>40)throw new IllegalStateException("Hidden test client remained disconnected; see the connection error in its log");
         ticks++;
+        String screenName=minecraft.screen==null?"none":minecraft.screen.getClass().getName();
+        if(!screenName.equals(lastScreen)){LogUtils.getLogger().info("HIDDEN_SCREEN {}",screenName);lastScreen=screenName;}
         String selected=System.getProperty("structurelab.scenario", "");
         int limit=selected.equals("planetary")||selected.equals("benchmark")?200000:selected.equals("streamed_reconnect")||selected.equals("streamed_traversal")?24000:selected.equals("streamed_patch")?18000:4800;
         if (!selected.equals("lab") && ticks > limit) throw new IllegalStateException("Hidden client scenario timed out after "+limit+" ticks");
         if (minecraft.screen instanceof TitleScreen && minecraft.getOverlay() == null) readyTicks++;
+        // Modpacks open welcome/changelog screens in place of the title screen; nobody can click them in a hidden client.
+        if (!worldStarted && minecraft.getOverlay() == null && minecraft.screen != null && !(minecraft.screen instanceof TitleScreen)) {
+            if (++foreignScreenTicks > 40) {
+                LogUtils.getLogger().info("HIDDEN_DISMISSED {}", minecraft.screen.getClass().getName());
+                // onClose() lets the screen record itself as seen; fall back to forcing the title screen.
+                var foreign = minecraft.screen; foreign.onClose();
+                if (minecraft.screen == foreign) minecraft.setScreen(new TitleScreen());
+                foreignScreenTicks = 0;
+            }
+        } else foreignScreenTicks = 0;
         if (selected.equals("lab") && readyTicks >= 20 && !worldStarted) {
             worldStarted = true;
             if (java.nio.file.Files.exists(minecraft.gameDirectory.toPath().resolve("saves/structurelab/level.dat"))) {
