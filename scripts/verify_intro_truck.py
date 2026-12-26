@@ -17,6 +17,9 @@ from structurelab import computer, server, vehicle
 from structurelab.server import rpc
 
 
+CLIP_SECONDS = 3.4
+
+
 def disk(clips: Path) -> dict:
     base = ROOT / "examples/intro_truck_disk"
     files = {p.relative_to(base).as_posix(): p.read_bytes() for p in base.rglob("*") if p.is_file()}
@@ -105,14 +108,46 @@ def drive(r):
         time.sleep(0.5)
         r.check(f"{clip}: control, the speaker is quiet first", r.samples() == quiet)
         r.tap("a")
-        time.sleep(3)
+        time.sleep(1.5)
         r.seat_view(f"clip_{clip}")
-        time.sleep(6)
+        time.sleep(4)
         played = r.samples() - quiet
-        r.check(f"{clip}: the speaker played the sound", played > 7 * 8000, played)
+        r.check(f"{clip}: the speaker played the whole sound", played > 0.9 * CLIP_SECONDS * 22050, played)
         r.tap("rb")
+    clip_and_drive(r, "the clip")
     r.outside("lamps_on")
     r.seat_view("seat")
+
+
+def clip_and_drive(r, label):
+    quiet = r.samples()
+    r.tap("a")
+    rows = r.pad("ls_up", seconds=2.5)
+    r.check(f"{label}: the truck drives while it plays", speed(rows) > 1 and r.samples() > quiet, [round(speed(rows), 2), r.samples() - quiet])
+    r.pad("b", seconds=2)
+
+
+def leftover(r, args):
+    """Print a second truck while the first still stands: it takes over the running computer, and must keep it."""
+    old = r.body
+    vehicle.command(f"aerotoolgun print_blueprint intro_truck {int(args.at[0])} {int(args.at[1])} {int(args.at[2]) + 30}")
+    time.sleep(4)
+    new = next(b for b in vehicle.bodies() if b["uuid"] != old.uuid)
+    r.body = vehicle.Body(new["uuid"], tuple(new["plot_min"]))
+    rpc("controller", connected=False)
+    vehicle.command("ride @a[limit=1] dismount")
+    time.sleep(0.5)
+    r.board()
+    r.sit()
+    r.pad(seconds=1.5)
+    rows = r.pad("ls_up", seconds=2.5)
+    r.check("beside an old truck: the new one drives", speed(rows) > 1, round(speed(rows), 2))
+    r.pad("b", seconds=1)
+    clip_and_drive(r, "beside an old truck")
+    x, y, z = old.plot(truck.TERMINAL)
+    vehicle.command(f"setblock {x} {y} {z} minecraft:air")
+    time.sleep(1)
+    clip_and_drive(r, "the old truck's Terminal is gone")
 
 
 def boom(r, s, args):
@@ -151,12 +186,14 @@ def main():
     ap.add_argument("--clips", type=Path, default=ROOT / "artifacts/intro_truck/clips")
     ap.add_argument("--at", type=float, nargs=3, default=(0, -58, 0), help="Where to print; pick ground without a crater")
     ap.add_argument("--blueprint", type=Path, help="Print this .excraft instead of assembling the structure")
-    ap.add_argument("--part", choices=("drive", "boom"), required=True, help="drive: controls, clips, sound. boom: TNT, then a retake")
+    ap.add_argument("--part", choices=("drive", "boom", "leftover"), required=True,
+                    help="drive: controls, clips, sound. boom: TNT, then a retake. leftover: a new truck beside an old one")
     args = ap.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     r = Run(args.output)
     s, _ = truck.build()
     rpc("camera_release")
+    rpc("controller", connected=False)                                        # an earlier run may still hold a stick
     vehicle.clear_bodies()
     vehicle.command("kill @e[type=item]")
     world = server.connection_path.parents[1] / "saves/structurelab"
@@ -190,14 +227,17 @@ def main():
             aim = r.body.aim_use(truck.WINDSCREEN, (0.95, 0.5, 0.5))
             if aim.get("on_target"):
                 break
-        time.sleep(1.0)
+        for _ in range(8):                                                    # the receiver answers over the radio
+            time.sleep(0.5)
+            if server.rpc("controller_state").get("player") == 1:
+                break
         r.check("right-clicking the windscreen connects the controller", server.rpc("controller_state").get("player") == 1,
                 [aim.get("on_target"), aim.get("result"), server.rpc("controller_state")])
         r.body.aim_use(truck.WINDSCREEN, (0.95, 0.5, 0.5))
         time.sleep(0.5)
         r.check("a second right-click lets go", not server.rpc("controller_state")["active"])
         r.pad(seconds=1.5)
-        drive(r) if args.part == "drive" else boom(r, s, args)
+        {"drive": lambda: drive(r), "boom": lambda: boom(r, s, args), "leftover": lambda: leftover(r, args)}[args.part]()
     finally:
         try:
             rpc("controller", connected=False)

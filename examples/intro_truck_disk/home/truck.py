@@ -22,15 +22,27 @@ STEP = 0.05          # seconds between looks at the controller
 STEER_RATE = 60.0    # link strength per second: full lock in a quarter second
 STOP_TIME = 1.2      # brakes on for this long before the TNT is lit, so it goes off inside the truck
 
-link = peripheral.find("redstone_link")
-while link is None:
-    print("No Redstone Link Module: put one in a bay")
-    time.sleep(2)
-    link = peripheral.find("redstone_link")
-for name, dye in zip(NAMES, DYES):
-    link.set_channel(CHANNEL[name], "minecraft:" + dye, IRON, "tx")
-
+link = None
 sent = {}
+
+
+def wire():
+    """Set up the link module's channels. False when there is no module."""
+    global link
+    link = peripheral.find("redstone_link")
+    if link is None:
+        return False
+    for name, dye in zip(NAMES, DYES):
+        link.set_channel(CHANNEL[name], "minecraft:" + dye, IRON, "tx")
+    sent.clear()
+    return True
+
+
+def wired():
+    """False when this computer has moved into another truck, whose module nobody has set up. A truck printed while
+    an old one (or its wreck) is still around takes over the running program."""
+    return link is not None and link.get_channel(CHANNEL["forward"])["mode"] == "tx"
+
 
 
 def drive(**powers):
@@ -41,6 +53,9 @@ def drive(**powers):
         sent.update(powers)
 
 
+while not wire():
+    print("No Redstone Link Module: put one in a bay")
+    time.sleep(2)
 drive(**{name: 0 for name in NAMES})
 print("Truck ready. Clip: " + CLIPS[0])
 clip = None
@@ -94,15 +109,20 @@ def step():
         light_at = None                  # still here (no TNT left): drive on
 
 
+look = 0
 while True:
     try:
+        if time.time() >= look:
+            look = time.time() + 1
+            if not wired() and wire():
+                print("New truck: link module set up")
         step()
     except Exception as e:               # never drive on without a hand on the wheel
         print("Stopping: %r" % (e,))
-        sent.clear()
         try:
+            wire()
             drive(**{name: 15 if name == "brake" else 0 for name in NAMES})
         except Exception:
             pass
-        time.sleep(1)
+        time.sleep(0.5)
     time.sleep(STEP)

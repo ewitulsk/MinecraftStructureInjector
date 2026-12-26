@@ -43,8 +43,8 @@ After Y the truck stops for 1.2 s, then the fuse burns 4 s: the blast comes abou
 ## Next take
 
 `/sable remove @e` removes **every** Sable structure near you, wreck included (use `@n` for only the nearest one), then
-print again, away from the crater. Never leave two trucks standing: they are the same computer, and one can shut the
-other down.
+print again, away from the crater. All trucks are the same computer. If an old truck or its wreck is still around, the
+newest truck takes over the running program within a second, so it drives, but clearing first is tidier.
 
 ## Known risk: a rare crash in the blast
 
@@ -65,6 +65,6 @@ turns the splitting off, but then the wreck stays in one piece; that setting has
 
 ## Tests
 
-`scripts/verify_intro_truck.py --part drive` and `--part boom`, in a modded lab with the package's mod jar
+`scripts/verify_intro_truck.py --part drive`, `--part boom` and `--part leftover` (a new truck beside an old one), in a modded lab with the package's mod jar
 (`--extra-mods artifacts/intro_truck/mods`). The player pairs, sits and connects by right-click; the buttons are sent
 as the controller's own messages because a hidden window has no real keyboard.
