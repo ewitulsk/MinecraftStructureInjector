@@ -36,7 +36,7 @@ public final class LiveCamera {
     private static final class Request {
         final JsonObject body;final CompletableFuture<JsonObject> future=new CompletableFuture<>();
         final long started=System.nanoTime(),timeoutNanos;
-        Pose target;CompletableFuture<?> move;boolean far,writing;int needed,stable,frames,width;boolean hiRes;
+        Pose target;CompletableFuture<?> move;boolean far,writing,own;int needed,stable,frames,width;boolean hiRes;
         Request(JsonObject body,long timeoutNanos){this.body=body;this.timeoutNanos=timeoutNanos;}
     }
     /** Requested vertical FOV applied exactly by the ComputeFov hook, for live frames and batch captures. NaN when inactive. */
@@ -112,7 +112,22 @@ public final class LiveCamera {
             r.far=firstShot||distanceChanged||worldChanged||current==null||target.eye().distanceTo(current.eye())>48;
             r.needed=r.far?8:3;r.target=target;
             firstShot=false;worldChanged=false;lastUsed=System.nanoTime();
-            mc.setScreen(null);mc.setCameraEntity(mc.player);requestedFov=fov;
+            mc.setScreen(null);requestedFov=fov;
+            // player_view: what the player sees from where they are (seated in a vehicle, say), turned to yaw/pitch.
+            r.own=b.has("player_view")&&b.get("player_view").getAsBoolean();
+            if(r.own){
+                mc.setCameraEntity(mc.player);
+                mc.player.setYRot(target.yaw);mc.player.setXRot(target.pitch);mc.player.yRotO=target.yaw;mc.player.xRotO=target.pitch;
+                r.needed=Math.max(r.needed,5);r.move=CompletableFuture.completedFuture(null);pending=r;return;
+            }
+            if(mc.player.isPassenger()){
+                // Moving the player would pull them out of the seat: look through a client-only marker instead.
+                var eye=new net.minecraft.world.entity.Marker(net.minecraft.world.entity.EntityType.MARKER,mc.level);
+                Vec3 at=target.eye();eye.moveTo(at.x,at.y,at.z,target.yaw,target.pitch);
+                eye.xo=eye.xOld=at.x;eye.yo=eye.yOld=at.y;eye.zo=eye.zOld=at.z;eye.yRotO=target.yaw;eye.xRotO=target.pitch;
+                mc.setCameraEntity(eye);r.move=CompletableFuture.completedFuture(null);pending=r;return;
+            }
+            mc.setCameraEntity(mc.player);
             JsonObject view=new JsonObject();
             view.add("position",LabBridge.GSON.toJsonTree(new double[]{x,target.y-1.62,z}));view.addProperty("eye_height",1.62);
             view.addProperty("yaw",target.yaw);view.addProperty("pitch",target.pitch);
@@ -144,6 +159,7 @@ public final class LiveCamera {
         if(r!=null&&!r.future.isDone())r.future.completeExceptionally(new CancellationException("Camera session ended"));
         if(!session)return;
         Minecraft mc=Minecraft.getInstance();
+        if(mc.player!=null)mc.setCameraEntity(mc.player);
         mc.options.pauseOnLostFocus=oldPause;mc.options.hideGui=oldHidden;mc.options.bobView().set(oldBob);mc.options.setCameraType(oldCamera);mc.options.renderDistance().set(oldDistance);
         if(!mc.getWindow().isFullscreen())mc.getWindow().setWindowed(oldWidth,oldHeight);
         session=false;requestedFov=Double.NaN;
@@ -161,8 +177,8 @@ public final class LiveCamera {
             if(!r.move.isDone())return;r.move.join();
             r.frames++;
             Camera camera=mc.gameRenderer.getMainCamera();Vec3 eye=r.target.eye();
-            boolean ready=mc.screen==null&&camera.getPosition().distanceToSqr(eye)<0.04
-                    &&Math.abs(Mth.wrapDegrees(camera.getYRot()-r.target.yaw))<0.5&&Math.abs(camera.getXRot()-r.target.pitch)<0.5
+            boolean ready=mc.screen==null&&(r.own||camera.getPosition().distanceToSqr(eye)<0.04
+                    &&Math.abs(Mth.wrapDegrees(camera.getYRot()-r.target.yaw))<0.5&&Math.abs(camera.getXRot()-r.target.pitch)<0.5)
                     &&mc.levelRenderer.hasRenderedAllSections()&&!mc.level.getChunkSource().getLightEngine().hasLightWork();
             BlockPos block=BlockPos.containing(eye);
             for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)ready&=mc.level.getChunkSource().getChunk((block.getX()>>4)+x,(block.getZ()>>4)+z,ChunkStatus.FULL,false)!=null;
@@ -194,7 +210,8 @@ public final class LiveCamera {
                 lastFrame=file.toString();lastUsed=System.nanoTime();
                 r.future.complete(meta);
             }catch(Exception e){r.future.completeExceptionally(e);}
-            mc.execute(()->{if(pending==r)pending=null;});
+            // A seated player gets their own eyes back, or the client would stop sending where they look.
+            mc.execute(()->{if(pending==r)pending=null;if(mc.player!=null&&mc.player.isPassenger())mc.setCameraEntity(mc.player);});
         });
     }
     /** Client-side block raycast from a world-space eye. Render thread only. */

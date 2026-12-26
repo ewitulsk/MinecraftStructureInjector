@@ -160,6 +160,9 @@ public final class LabPlayer {
                 if (onTarget && doUse) {
                     player.setShiftKeyDown(sneak);
                     var result = mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, bh);
+                    // As in the game: a block that does nothing with the click leaves it to the held item.
+                    if (!result.consumesAction() && result != net.minecraft.world.InteractionResult.FAIL && !player.getMainHandItem().isEmpty())
+                        result = mc.gameMode.useItem(player, InteractionHand.MAIN_HAND);
                     if (result.shouldSwing()) player.swing(InteractionHand.MAIN_HAND);
                     player.setShiftKeyDown(false);
                     out.addProperty("result", result.toString());

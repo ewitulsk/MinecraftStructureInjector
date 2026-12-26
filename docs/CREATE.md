@@ -2,7 +2,8 @@
 
 Structure Lab can author Create schematics, including physics vehicles for Create Aeronautics / Sable, against
 whatever mod set a launcher profile contains, and prove them in a real game: placement, physics, driving and every
-survival interaction. The worked example is the [Grand Marquis](GRAND_MARQUIS.md).
+survival interaction. The worked example is the [Grand Marquis](GRAND_MARQUIS.md);
+the [intro truck](INTRO_TRUCK.md) is driven by a computer and a wireless controller.
 
 ## 1. A lab with the mods
 
