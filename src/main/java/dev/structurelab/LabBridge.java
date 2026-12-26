@@ -117,10 +117,12 @@ public final class LabBridge {
             case "reach": return onServer(()->LabPlayer.reach(request));
             case "use": return LabPlayer.use(request);
             case "aim": return LabPlayer.aim(request);
+            case "controller_state": return LabController.clientState();
             case "key": return LabPlayer.key(request);
             case "sublevels": return onServer(()->LabSable.list(request));
             case "command_usage": return onServer(()->LabSim.usage(request.get("root").getAsString()));
             case "entities": return onServer(()->LabSim.entities(request));
+            case "controller": return onServer(() -> LabController.set(request));
             case "computer_status": return onServer(() -> LabComputers.inspect(request));
             case "create_test": return onServer(() -> LabCreate.test(request));
             case "block_entities": return onServer(()->LabSim.blockEntities(request.getAsJsonArray("positions"),request.has("absolute")&&request.get("absolute").getAsBoolean()));

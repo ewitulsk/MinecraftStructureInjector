@@ -94,7 +94,10 @@ def main():
     spec = json.loads((directory / 'launch.json').read_text())
     mods = sync_mods(directory, args.mods, args.profile.resolve(), [p.resolve() for p in args.extra_mods])
     memory = args.memory or ('8G' if args.mods == 'modded' else '3G')
-    spec['command'] = ['-Xmx' + memory if a.startswith('-Xmx') else a for a in spec['command']]
+    command = [a for a in spec['command'] if not a.startswith('-Xmx')]
+    # Gradle's own -Xmx is inside the @file of VM arguments, before -cp; the last one given wins, so ours goes after it.
+    at = command.index('-cp')
+    spec['command'] = command[:at] + ['-Xmx' + memory] + command[at:]
     if args.jar:
         jar=args.jar.resolve()
         if not jar.is_file() or jar.suffix!='.jar':raise ValueError('Expected a built mod jar')

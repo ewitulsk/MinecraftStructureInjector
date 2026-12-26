@@ -6,11 +6,14 @@ No computer UUID or origin binding is authored: each placement receives a fresh 
 from __future__ import annotations
 import base64
 import io
+import shutil
+import uuid
 import zipfile
 import re
+from pathlib import Path
 import nbtlib as nbt
 from .builder import Structure
-from .create import be
+from .create import be, item
 
 
 def disk_image(files: dict[str, bytes | str]) -> str:
@@ -58,3 +61,40 @@ def terminal(s: Structure, pos, files: dict[str, bytes | str], *, facing="north"
 def redstone_link_interface(s: Structure, pos):
     return s.set(pos, "evanscomputermod:redstone_link_interface",
                  block_entity=be("evanscomputermod:redstone_link_interface"))
+
+
+def fitted_terminal(s: Structure, pos, computer_id: uuid.UUID, *, facing="north", modules=(), panel="hd_panel", powered=True):
+    """A Terminal as current ECM saves it: a fixed computer id, bay modules and a display panel.
+
+    Its disk is the folder `<world>/computer-data/<computer_id>/`, not part of the block, so every print of the
+    structure in that world is the same computer (`write_disk` fills the folder). Up to four module item names;
+    each pair opens one bay. `powered` starts it as soon as it loads.
+    """
+    if len(modules) > 4:
+        raise ValueError("A Terminal holds at most four modules")
+    slots = [item(f"evanscomputermod:{m}") for m in modules] + [nbt.Compound()] * (4 - len(modules))
+    bays = (1 if len(modules) > 0 else 0) | (2 if len(modules) > 2 else 0)
+    parts = [(computer_id.int >> shift) & 0xFFFFFFFF for shift in (96, 64, 32, 0)]
+    s.set(pos, "evanscomputermod:terminal_block", {"facing": facing},
+          be("evanscomputermod:terminal_block_entity",
+             computerId=nbt.IntArray([p - (1 << 32) if p >= 1 << 31 else p for p in parts]),
+             modules=nbt.Compound({"bays": nbt.Int(bays), "slots": nbt.List[nbt.Compound](slots)}),
+             panel=nbt.Compound({"panel": item(f"evanscomputermod:{panel}")}),
+             characterMode=nbt.Byte(1), wasmModule=nbt.String("terminal_os"), wasmFunction=nbt.String("main"),
+             wasRunning=nbt.Byte(bool(powered))))
+    return s
+
+
+def write_disk(world: str | Path, computer_id: uuid.UUID, files: dict[str, bytes | str | Path]) -> Path:
+    """Put files on a computer's disk in a world folder (the world must not be running that computer)."""
+    root = Path(world) / "computer-data" / str(computer_id)
+    for name, data in files.items():
+        target = (root / name).resolve()
+        if not target.is_relative_to(root.resolve()):
+            raise ValueError(f"Outside the disk: {name}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(data, Path):
+            shutil.copyfile(data, target)
+        else:
+            target.write_bytes(data.encode("utf-8") if isinstance(data, str) else data)
+    return root
