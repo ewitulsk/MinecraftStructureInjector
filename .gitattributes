@@ -6,6 +6,7 @@
 *.toml text eol=lf
 *.gradle text eol=lf
 *.properties text eol=lf
+*.cfg text eol=lf
 gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
